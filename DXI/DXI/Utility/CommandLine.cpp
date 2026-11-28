@@ -66,6 +66,11 @@ namespace
 
 void DXICMD::Parse()
 {
+	Parse(GetCommandLineW());
+}
+
+void DXICMD::Parse(const wchar_t* CommandLine)
+{
 	if (bParsed)
 	{
 		return;
@@ -74,7 +79,7 @@ void DXICMD::Parse()
 	bParsed = true;
 
 	int ArgCount		= 0;
-	LPWSTR* Arguments	= CommandLineToArgvW(GetCommandLineW(), &ArgCount);
+	LPWSTR* Arguments	= CommandLineToArgvW(CommandLine ? CommandLine : L"", &ArgCount);
 	if (!Arguments)
 	{
 		return;
@@ -175,6 +180,8 @@ void DXICMD::LogUsage()
 	DXLOG("    -scene both        Both at once, Sponza stood off along +Z. For comparing them.\n")
 	DXLOG("    -scene cornell     The Cornell Box, to its published measurements. One ceiling light.\n")
 	DXLOG("    -sponza, -cornell  Shorthand for the matching -scene.\n")
+	DXLOG("\n  Rendering\n")
+	DXLOG("    -shadows           Run the shadow pass. Off by default, toggle it live in the panel.\n")
 	DXLOG("\n  Presentation\n")
 	DXLOG("    -vsync             Present with a sync interval of 1. Off by default.\n")
 	DXLOG("    -width  N          Window width in pixels.\n")

@@ -7,16 +7,9 @@
 #include "DXIHelpers.h"
 #include "LightBase.h"
 
-// Shadow storage for every light of the scene, kept as texture arrays rather than tiles
-// of one big surface. Slices cost nothing to address and cannot bleed into each other,
-// which a tiled atlas has to guard against at every edge.
-//
-// Two of them, because the two kinds of light ask different questions:
-//   Depth2D   | Directional and area lights render one view, so a depth slice each and
-//               the lookup is a projection plus a depth compare
-//   DistanceCube | A point light shines everywhere, so it renders six faces into a cube
-//               and stores the distance to the light rather than a depth. The lookup is
-//               then a single sample by direction, with no face maths in the shader.
+// Shadow storage, texture arrays rather than tiles so slices cannot bleed into each other.
+// Two of them: a depth slice per directional or area light, and a distance cube per point
+// light, which is sampled by direction and needs no face maths in the shader.
 class ShadowAtlas
 {
 	DISABLE_COPY_MOVE(ShadowAtlas)
@@ -29,7 +22,9 @@ public:
 	ShadowAtlas()	= default;
 	~ShadowAtlas()	= default;
 
-	// Creates both arrays with room for MAX_LIGHTS casters of either kind
+	/**
+	 * Creates both arrays with room for MAX_LIGHTS casters of either kind
+	 */
 	void Init(DXDevice * Device, const UINT Resolution, const UINT CubeResolution);
 
 	// Formats the passes need for their PSOs
@@ -46,18 +41,26 @@ public:
 		return DXGI_FORMAT::DXGI_FORMAT_R32_FLOAT;	// one channel, the distance to the light
 	}
 
-	// Writes both views, the 2D array first and the cube array after it
+	/**
+	 * Writes both views, the 2D array first and the cube array after it
+	 */
 	void CreateShaderResourceViews(DXDevice * Device, const D3D12_CPU_DESCRIPTOR_HANDLE StartHandle, const UINT IncrementSize) const;
 
-	// Barriers | The passes write these, LightPass samples them
+	/**
+	 * Barriers | The passes write these, LightPass samples them
+	 */
 	void TransitionToWrite(DXGraphicsCommandList * CommandList);
 	void TransitionToShaderResource(DXGraphicsCommandList * CommandList);
 
-	// Binds one depth slice for a directional or area light and resets it
+	/**
+	 * Binds one depth slice for a directional or area light and resets it
+	 */
 	void BindDepthSlice(DXGraphicsCommandList * CommandList, const UINT Slot) const;
 
-	// Binds one cube face of one point light. The colour target takes the distance, the
-	// shared depth is only there to resolve what is in front of what.
+	/**
+	 * Binds one cube face of one point light. The colour target takes the distance, the
+	 * shared depth is only there to resolve what is in front of what.
+	 */
 	void BindCubeFace(DXGraphicsCommandList * CommandList, const UINT Slot, const UINT FaceIdx) const;
 
 	// Getters

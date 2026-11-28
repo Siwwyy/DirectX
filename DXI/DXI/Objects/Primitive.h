@@ -25,7 +25,9 @@ public:
 			const XMFLOAT3 InitScale);
 	virtual ~Primitive() = default;
 
-	// Init
+	/**
+	 * Init
+	 */
 	virtual HRESULT Init(DXDevice* Device, DXGraphicsCommandList* CommandList);
 
 	// Setters
@@ -49,16 +51,20 @@ public:
 	}
 
 	// Main Transform of pritmitive | Nudges position and rotation, replaces scale
-	void Transform(const XMFLOAT3 TranslateTransform	= DX_IDENTITY_TRANSLATE3,
-				   const XMFLOAT3 RotateTransform		= DX_IDENTITY_ROTATE3,
-				   const XMFLOAT3 ScaleTransform		= DX_IDENTITY_SCALE3);
+	void SetTransform(const XMFLOAT3 TranslateTransform	= DX_IDENTITY_TRANSLATE3,
+				      const XMFLOAT3 RotateTransform	= DX_IDENTITY_ROTATE3,
+				      const XMFLOAT3 ScaleTransform		= DX_IDENTITY_SCALE3);
 
-	// Replaces the whole transform, which is what an editor hands over
-	void SetTransform(const XMFLOAT3 Translation, const XMFLOAT3 Rotation, const XMFLOAT3 Scale)
+	// Where it should end up, nothing is added to what is there. Rotation in degrees.
+	// For a widget or a gizmo that holds the value itself, where SetTransform would stack
+	// its answer on top of the old one.
+	void SetAbsoluteTransform(const XMFLOAT3 Position,
+							  const XMFLOAT3 RotationDegrees,
+							  const XMFLOAT3 Scale)
 	{
-		Matrices.SetTransform(Translation, Rotation, Scale);
+		Matrices.SetAbsoluteTransform(Position, RotationDegrees, Scale);
 	}
-	
+
 	// Getters
 	_NODISCARD inline const auto GetWorldMatrixNoTranslation() const
 	{
@@ -67,6 +73,22 @@ public:
 	_NODISCARD inline const auto GetWorldMatrix() const
 	{
 		return Matrices.WorldMat;
+	}
+	_NODISCARD inline const auto GetPrevWorldMatrix() const
+	{
+		return Matrices.PrevWorldMat;
+	}
+
+	/**
+	 * Rolls this frame's transform forward into next frame's previous one.
+	 *
+	 * Once per frame, after the constants have been uploaded and before anything moves the
+	 * object. Also once when the object is first placed, otherwise it reports a frame of
+	 * motion from wherever it was created to where it was put.
+	 */
+	void AdvanceFrame() noexcept
+	{
+		Matrices.PrevWorldMat = Matrices.WorldMat;
 	}
 	_NODISCARD inline const auto GetPosVector() const
 	{
@@ -84,14 +106,26 @@ public:
 	{
 		return NumIndices;
 	}
-	// Falls back to the default, so a freshly created mesh is always drawable
 	_NODISCARD inline auto GetMaterial() const
 	{
-		return PrimitiveMaterial ? PrimitiveMaterial : DefaultMaterial;
+		// Falls back to the default, so a freshly created mesh is always drawable
+		return PrimitiveMaterial ? PrimitiveMaterial : DefaultMaterial; 
 	}
 	_NODISCARD inline bool HasOwnMaterial() const
 	{
 		return PrimitiveMaterial != nullptr;
+	}
+
+	/**
+	 * Whether the tangent frame overlay draws the vectors of every vertex, whatever share the
+	 * panel asks for. For the built in shapes, which are few vertices that are worth seeing
+	 * all of: a cube has 24, four to a face, since each face needs its own normals. A mesh with
+	 * more than that is a sample by default, a mesh of up to TANGENT_FRAME_SHOW_ALL_VERTEX_LIMIT
+	 * vertices shows all of them on its own.
+	 */
+	_NODISCARD virtual bool AlwaysShowsAllFrameVertices() const noexcept
+	{
+		return false;
 	}
 
 	// D3D12 Vertex data
@@ -104,6 +138,14 @@ public:
 
 	// Name of primitive (for debug purposes)
 	std::wstring				Name = L"Primitive";
+
+	// Whether the tangent frame overlay draws this object's vectors. Per object so any set of
+	// them can be inspected at once, the overlay's own settings only say how they look.
+	bool						bShowTangentFrame = false;
+
+	// Same idea for the three arrows at the object's origin, a flag per object and the
+	// overlay's own settings for how they look
+	bool						bShowOriginAxes = false;
 
 private:
 

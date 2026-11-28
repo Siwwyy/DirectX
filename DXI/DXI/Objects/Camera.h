@@ -23,11 +23,28 @@ public:
 	void Reset();
 	void Update(float ElapsedSeconds) noexcept;
 
+	/**
+	 * Rolls this frame's view projection forward into next frame's previous one, which is
+	 * what the velocity target measures camera motion against.
+	 *
+	 * Once per frame, after anything that reads the previous value. The constructor calls
+	 * it too, so a new camera starts with no motion rather than measuring against identity.
+	 */
+	void AdvanceFrame() noexcept;
+
+	/**
+	 * Rebuilds the projection for a new screen size, keeping the field of view and the planes.
+	 * Only the aspect ratio follows the window.
+	 */
+	void SetScreenSize(const UINT ScreenWidth, const UINT ScreenHeight);
+
 	// Movement
 	void OnKeyDown(WPARAM key);
 	void OnKeyUp(WPARAM key);
 
-	// Rotation | Takes how many pixels the cursor travelled since the last message
+	/**
+	 * Rotation | Takes how many pixels the cursor travelled since the last message
+	 */
 	void OnMouseMove(const int DeltaX, const int DeltaY) noexcept;
 
 	// Setters
@@ -49,9 +66,13 @@ public:
 	{
 		return XMLoadFloat4x4(&CameraMatrices.ProjMat);						// Proj mat
 	}
+	_NODISCARD inline const auto GetPrevViewProjMatrix() const
+	{
+		return XMLoadFloat4x4(&CameraMatrices.PrevViewProjMat);				// View * Proj, previous frame
+	}
 	_NODISCARD inline const auto& GetPosition() const
 	{
-		return CameraMatrices.Position;										// World space position (eye)
+		return CameraMatrices.Position;										// World space position (the view position)
 	}
 	_NODISCARD inline auto GetYaw() const noexcept
 	{

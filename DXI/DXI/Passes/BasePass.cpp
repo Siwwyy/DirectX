@@ -71,7 +71,7 @@ HRESULT BasePass::Init(DXDevice * Device, DXGraphicsCommandList * CommandList) n
 			D3D12_ROOT_SIGNATURE_FLAG_DENY_GEOMETRY_SHADER_ROOT_ACCESS);
 	}
 
-	// Input Layout | Matches VertexPositionTexCoordNormalTangent
+	// Input Layout | Matches VertexPositionuvNormalTangent
 	PSO.InputLayout = 
 	{
 		{ "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
@@ -124,5 +124,5 @@ void BasePass::RenderPrimitive(DXGraphicsCommandList * const CommandList, const 
 
 void BasePass::RenderFullScreen(DXGraphicsCommandList * const CommandList) noexcept
 {
-	// nothing here, so far...
+// nothing here, so far...
 }

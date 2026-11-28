@@ -6,26 +6,8 @@
 #include "pch.h"
 #include "DXIHelpers.h"
 
-// PIX markers, so a capture reads as the structure of the frame rather than a flat run of
-// draws. Written as an explicit pair with the work braced in between, which makes the
-// extent of the event obvious at a glance:
-//
-//     DXI_PIX_BEGIN(CommandList, DXIPIXCOLORS::BASE_PASS, L"Base Pass | %zu primitives", Count);
-//     {
-//         ...
-//     }
-//     DXI_PIX_END(CommandList);
-//
-// PIX nests by call order, so a Begin inside another Begin is what produces the tree in a
-// capture. Every Begin needs its End on the same path out.
-//
-// The format string is handed to PIX untouched, so the printf style conversions it supports
-// all work. Prefer putting identifying detail in the name: a capture full of events called
-// "Draw" is barely better than no events at all.
-//
-// Compiles to nothing when PIX is unavailable. CMake defines USE_PIX only when it found
-// both the header and the import library, which is also why pix3.h is included here rather
-// than in each pass.
+// PIX markers, written as a Begin/End pair with the work braced in between. They nest by call
+// order, so every Begin needs its End on the same path out. Compiles to nothing without PIX.
 
 #ifdef USE_PIX
 	#include <pix3.h>
@@ -38,6 +20,11 @@ namespace DXIPIXCOLORS
 	constexpr UINT64 SHADOW_PASS	= 0xFF3E6FA8;	// blue, depth and distance views
 	constexpr UINT64 BASE_PASS		= 0xFF4E8F4E;	// green, the G-buffer fill
 	constexpr UINT64 LIGHT_PASS		= 0xFFC8903C;	// amber, the shading
+	constexpr UINT64 TANGENT_FRAME	= 0xFFA0508F;	// plum, the tangent frame overlay
+	constexpr UINT64 AXIS_GIZMO		= 0xFF3FA0A0;	// teal, the origin axes overlay
+	constexpr UINT64 SELECTION		= 0xFFD08030;	// orange, the selection highlight
+	constexpr UINT64 TRANSFORM_GIZMO = 0xFFC0C040;	// yellow, the move and rotate handles
+	constexpr UINT64 FRAME_DUMP		= 0xFFB0A040;	// gold, copying buffers out for the EXR dump
 	constexpr UINT64 UI				= 0xFF808080;	// grey, ImGui on top
 
 	constexpr UINT64 VIEW			= 0xFF6E8FBF;	// one light, or one face of its cube

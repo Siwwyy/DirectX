@@ -696,9 +696,8 @@ void D3D12App::Update(float DeltaTime)
 		XMStoreFloat4x4(&CbvPerObject.LocalToWorld, TransposedPlaneScaleRotMatrix);							// store transposed world matrix in constant buffer
 		XMStoreFloat4x4(&CbvPerObject.WorldToClip, TransposedMVPMatPlane);							// store transposed wvp matrix in constant buffer
 
-		// Normal matrix, see DXIMath.h. The inverse transpose and the transpose every
-		// matrix gets on the way to the GPU cancel, so the plain inverse is stored.
-		XMStoreFloat4x4(&CbvPerObject.LocalToWorldNormal, XMMatrixInverse(nullptr, XMLoadFloat4x4(&PlaneScaleRotMatrix)));
+		// Inverse transpose, transposed for the GPU like the rest
+		XMStoreFloat4x4(&CbvPerObject.NormalToWorld, XMMatrixTranspose(NormalMatrixFromWorld(XMLoadFloat4x4(&PlaneScaleRotMatrix))));
 
 		// copy our ConstantBuffer instance to the mapped constant buffer resource
 		memcpy(CbvGPUAddress[CurrentFrameIdx] + (2 * PrimitiveConstantBufferSize), &CbvPerObject, sizeof(CbvPerObject));
@@ -866,7 +865,7 @@ void D3D12App::InitalizeShaders()
 {
 	// Shaders defines
 	DXShaderDefines<1> ShaderDefines;
-	ShaderDefines.AddDefine({ L"USE_TEXCOORD", L"1" });
+	ShaderDefines.AddDefine({ L"USE_uv", L"1" });
 
 	// Shader paths
 	const DXIPATHS::FilePath VertexShaderPath	= DXIPATHS::GetShaderDir / L"vertex_shader.hlsl";
@@ -908,7 +907,7 @@ void D3D12App::InitializePSO()
 	D3D12_INPUT_ELEMENT_DESC InputElementDesc[] =
 	{
 		{ "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-		{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 16, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+		{ "uv", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 16, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 		{ "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 24, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
 	};
 
@@ -1104,9 +1103,8 @@ void D3D12App::StoreCBVDataForPrimitive(const Primitive& Primitive, const UINT P
 	XMStoreFloat4x4(&PrimitiveCBVData.LocalToWorld,		XMMatrixTranspose(LocalToWorld));
 	XMStoreFloat4x4(&PrimitiveCBVData.WorldToClip,		XMMatrixTranspose(WorldToClip));
 
-	// Normal matrix, see DXIMath.h. The inverse transpose and the transpose every matrix
-	// gets on the way to the GPU cancel, so the plain inverse is what is stored.
-	XMStoreFloat4x4(&PrimitiveCBVData.LocalToWorldNormal, XMMatrixInverse(nullptr, LocalToWorld));
+	// Inverse transpose, transposed for the GPU like the rest
+	XMStoreFloat4x4(&PrimitiveCBVData.NormalToWorld, XMMatrixTranspose(NormalMatrixFromWorld(LocalToWorld)));
 
 	// copy our ConstantBuffer instance to the mapped constant buffer resource
 	memcpy(PrimitivesConstantBufferPtr + (PrimitiveIdx * PrimitiveConstantBufferSize), &PrimitiveCBVData, PrimitiveConstantBufferSize /* size of */);

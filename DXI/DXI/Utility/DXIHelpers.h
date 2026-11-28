@@ -14,8 +14,27 @@
  // Indicates if debug mode is set
 #define DEBUG_MODE _DEBUG || DEBUG
 
+// Which lighting the light pass runs. The pass itself is unaffected either way, only the
+// one call inside LightPass/pixel_shader.hlsl changes
+//   1 | ShadeSurface, the original in Lighting.hlsl
+//   0 | ShadeSurfaceDXI, the replacement being written in Shading.hlsl
+// Reaches the shader as a define of the same name
+#define DXI_LIGHT_PASS_SHADING_ENABLED 0
+
 // Safe Release of ComPtr<T>
 #define SAFE_RELEASE(p) if (p) (p)->Release()
+
+/**
+ * Rounds a constant buffer size up to what D3D12 can place a view at. The structs
+ * themselves are sized to a multiple of 16, which is a separate rule for HLSL's rows.
+ *
+ * @return  SizeInBytes rounded up to the next multiple of 256
+ */
+constexpr UINT64 AlignConstantBufferSize(const UINT64 SizeInBytes) noexcept
+{
+	constexpr UINT64 Alignment = D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT;	// 256
+	return (SizeInBytes + (Alignment - 1)) & ~(Alignment - 1);
+}
 
 
 // Naming helper for ComPtr<T>.
@@ -583,7 +602,7 @@ namespace Helpers
     }
 
     // Converts Degrees to Radians
-    // Radians = Degrees × (π/180)
+    // Radians = Degrees � (p/180)
     _NODISCARD constexpr inline float ToRadians(const float Degrees) noexcept
     {
         constexpr float PI = 3.14159265358979323846;
@@ -591,7 +610,7 @@ namespace Helpers
     }
 
     // Converts Radians to Degress
-    // Degrees = Radians × (180/π)
+    // Degrees = Radians � (180/p)
     _NODISCARD constexpr inline float ToDegrees(const float Radians) noexcept
     {
         constexpr float PI = 3.14159265358979323846;

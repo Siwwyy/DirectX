@@ -1,19 +1,8 @@
 //Copyright, Damian Andrysiak 2026, All Rights Reserved.
 
-// What the scene is made of, split out of D3D12Renderer.cpp.
-//
-// Everything here answers "what is in the world and what does it look like": which scene
-// the command line asked for, the three scenes themselves, the lights they are lit by, and
-// the factories that turn a folder of maps, a glTF file or a flat colour into a Material.
-// D3D12Renderer.cpp keeps the part that answers "what happens each frame".
-//
-// The split is for reading rather than for building. These are still D3D12Renderer members
-// and still touch its state directly, so nothing is encapsulated that was not before; the
-// file simply stopped being long enough to get lost in.
-//
-// ProcessPendingSpawns deliberately stayed behind. It builds primitives much as the scenes
-// below do, but it runs once a frame rather than once at startup, so it reads better next
-// to the frame it belongs to.
+// What the scene is made of: the scenes themselves, their lights, and the material
+// factories. D3D12Renderer.cpp keeps what happens each frame, ProcessPendingSpawns included.
+// Still D3D12Renderer members, split for reading rather than encapsulation.
 
 #include "D3D12Renderer.h"
 
@@ -130,18 +119,18 @@ void D3D12Renderer::InitializeDefaultScene()
 	Primitives[SphereIdx]->SetTransform({ -5.0f, 1.0f, 1.0f }, DX_IDENTITY_ROTATE3, { 1.5f, 1.5f, 1.5f });
 
 	// Cubes in a row, the last primitive is the ground laid out underneath them
-	Primitives[0]->Transform({ -3.0f, 1.0f, 1.0f }, DX_IDENTITY_ROTATE3, DX_IDENTITY_SCALE3);
-	Primitives[1]->Transform({ -1.0f, 1.0f, 1.0f }, DX_IDENTITY_ROTATE3, DX_IDENTITY_SCALE3);
-	Primitives[2]->Transform({  1.0f, 1.0f, 1.0f }, DX_IDENTITY_ROTATE3, DX_IDENTITY_SCALE3);
-	Primitives[3]->Transform({  0.0f, 0.0f, 3.0f }, { 90.f, 0.0f, 0.0f }, { 20.f, 20.f, 1.f });
-	Primitives[4]->Transform({  10.0f, 0.0f, 10.0f }, { 90.f, 0.0f, 0.0f }, { 1.f, 1.f, 1.f });
+	Primitives[0]->SetTransform({ -3.0f, 1.0f, 1.0f }, DX_IDENTITY_ROTATE3, DX_IDENTITY_SCALE3);
+	Primitives[1]->SetTransform({ -1.0f, 1.0f, 1.0f }, DX_IDENTITY_ROTATE3, DX_IDENTITY_SCALE3);
+	Primitives[2]->SetTransform({  1.0f, 1.0f, 1.0f }, DX_IDENTITY_ROTATE3, DX_IDENTITY_SCALE3);
+	Primitives[3]->SetTransform({  0.0f, 0.0f, 3.0f }, { 90.f, 0.0f, 0.0f }, { 20.f, 20.f, 1.f });
+	Primitives[4]->SetTransform({  10.0f, 0.0f, 10.0f }, { 90.f, 0.0f, 0.0f }, { 1.f, 1.f, 1.f });
 
 	// Spot sits in front of the cubes. The mesh is modelled about a unit tall and lying
 	// along +Z, so it is turned to face the camera and lifted clear of the ground.
 	// Only present when the asset download has been run, hence the bounds check.
 	if (Primitives.size() > 5)
 	{
-		Primitives[5]->Transform({  3.0f, 1.0f, 1.0f }, { 0.0f, -90.0f, 0.0f }, { 1.5f, 1.5f, 1.5f });
+		Primitives[5]->SetTransform({  3.0f, 1.0f, 1.0f }, { 0.0f, -90.0f, 0.0f }, { 1.5f, 1.5f, 1.5f });
 	}
 }
 
@@ -159,24 +148,18 @@ void D3D12Renderer::InitializeSponzaScene()
 								: DX_IDENTITY_TRANSLATE3;
 
 	LoadGltfScene((DXIPATHS::GetModelDir / L"sponza" / L"Sponza.gltf").Str(), Placement);
+
+	// for redbull
+	//LoadGltfScene((DXIPATHS::GetModelDir / L"redbull_rb22" / L"scene.gltf").Str(), Placement);
+	//LoadGltfScene((DXIPATHS::GetModelDir / L"2018-renault-megane-rs-trophy-300" / L"scene.gltf").Str(), Placement);
 }
 
 void D3D12Renderer::InitializeCornellBoxScene()
 {
 	auto * const CommandList = FrameContext.GetCommandList();
 
-	// The Cornell Box, to the measurements published at
-	// https://www.graphics.cornell.edu/online/box/data.html
-	//
-	// A physically measured room, which is the point of it: the geometry and the surface
-	// reflectances are known, so a render can be held against a photograph rather than
-	// against an opinion. Five walls, two blocks, one light in the ceiling.
-	//
-	// Two deliberate departures from the published data. Cornell's units are roughly
-	// millimetres, 552.8 across, which would dwarf everything else this engine draws, so
-	// everything here is divided by 100 and recentred on the origin with the floor at y = 0.
-	// And the room is mirrored on X, because Cornell's figures are right handed and ours
-	// are not; without it the red and green walls come out swapped.
+	// The Cornell Box, measurements from graphics.cornell.edu/online/box/data.html. Divided
+	// by 100, floor at y = 0, mirrored on X or the red and green walls come out swapped.
 	constexpr float HalfWidth	= 2.764f;	// 552.8 / 2
 	constexpr float Height		= 5.488f;	// 548.8
 	constexpr float HalfDepth	= 2.796f;	// 559.2 / 2
@@ -282,9 +265,7 @@ void D3D12Renderer::InitializeSceneLights()
 		// point, tune it in the panel.
 		Ceiling->SetIntensity(60.0f);
 		Ceiling->SetRange(14.0f);
-		Lights.emplace_back(std::move(Ceiling));
-
-		DXASSERT(Lights.size() <= MAX_LIGHTS, "More lights placed in the scene than the constant buffer can hold");
+		AddLight(std::move(Ceiling));
 		return;
 	}
 
@@ -318,7 +299,7 @@ void D3D12Renderer::InitializeSceneLights()
 			Sun->SetShadowBounds({ 0.0f, 0.0f, 1.0f }, 20.f, 20.f);
 		}
 
-		Lights.emplace_back(std::move(Sun));
+		AddLight(std::move(Sun));
 
 		// Bulb sitting in front of the cubes
 		auto Bulb = std::make_unique<PointLight>(TEXT("PointLight1"));
@@ -330,7 +311,7 @@ void D3D12Renderer::InitializeSceneLights()
 		Bulb->SetIntensity(6.0f);
 		Bulb->SetRange(8.0f);
 		Bulb->SetSourceRadius(0.2f);
-		Lights.emplace_back(std::move(Bulb));
+		AddLight(std::move(Bulb));
 
 		// Softbox hanging over the cubes, facing straight down
 		auto Softbox = std::make_unique<AreaLight>(TEXT("AreaLight1"));
@@ -342,9 +323,7 @@ void D3D12Renderer::InitializeSceneLights()
 		// Same inverse square scale, and it sits further from the cubes than the bulb
 		Softbox->SetIntensity(12.0f);
 		Softbox->SetRange(12.0f);
-		Lights.emplace_back(std::move(Softbox));
-
-		DXASSERT(Lights.size() <= MAX_LIGHTS, "More lights placed in the scene than the constant buffer can hold");
+		AddLight(std::move(Softbox));
 	}
 }
 
@@ -422,7 +401,7 @@ Material* D3D12Renderer::FindMaterial(const std::wstring& Name) const
 		}
 	}
 
-	// Null means "use the default", which is what Primitive::SetMaterial takes it as
+	// Null means "use the default", which is what Primitive::Material takes it as
 	return nullptr;
 }
 

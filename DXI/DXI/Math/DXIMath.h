@@ -23,10 +23,10 @@ struct TexVertex
 {
 	constexpr TexVertex(float x, float y, float z, float u, float v)
 		: position(x, y, z)
-		, texcoord(u,v) {}
+		, uv(u,v) {}
 
 	DirectX::XMFLOAT3 position;
-	DirectX::XMFLOAT2 texcoord;
+	DirectX::XMFLOAT2 uv;
 };
 
 struct TexNormalVertex
@@ -35,13 +35,13 @@ struct TexNormalVertex
 	~TexNormalVertex() = default;
 	constexpr TexNormalVertex(float x, float y, float z, float u, float v, float x1, float y1, float z1)
 		: position(x, y, z)
-		, texcoord(u, v) 
+		, uv(u, v) 
 		, normal(x1, y1, z1)
 	{
 	}
 
 	DirectX::XMFLOAT3 position;
-	DirectX::XMFLOAT2 texcoord;
+	DirectX::XMFLOAT2 uv;
 	DirectX::XMFLOAT3 normal;
 };
 
@@ -98,43 +98,37 @@ std::array<TexNormalVertex, N> CreateFaceNormal123(const TexVertex (&TexVertexAr
 
 		// Assing values to out array
 		out[IdxX0] = TexNormalVertex(Vertex0.position.x, Vertex0.position.y, Vertex0.position.z,
-									 Vertex0.texcoord.x, Vertex0.texcoord.y,
+									 Vertex0.uv.x, Vertex0.uv.y,
 									XMVectorGetX(Normal), XMVectorGetY(Normal), XMVectorGetZ(Normal));
 		out[IdxX1] = TexNormalVertex(Vertex1.position.x, Vertex1.position.y, Vertex1.position.z,
-									 Vertex1.texcoord.x, Vertex1.texcoord.y,
+									 Vertex1.uv.x, Vertex1.uv.y,
 									 XMVectorGetX(Normal), XMVectorGetY(Normal), XMVectorGetZ(Normal));
 		out[IdxX2] = TexNormalVertex(Vertex2.position.x, Vertex2.position.y, Vertex2.position.z,
-									 Vertex2.texcoord.x, Vertex2.texcoord.y,
+									 Vertex2.uv.x, Vertex2.uv.y,
 									 XMVectorGetX(Normal), XMVectorGetY(Normal), XMVectorGetZ(Normal));
 	}
 	// Return
 	return out;
 }
 
-// Make sure Constant buffer is aligned to 256 bytes boundary
-// https://www.asawicki.info/news_1726_secrets_of_direct3d_12_resource_alignment
-//struct alignas(256) ConstantBufferPerObject 
-//{
-//	DirectX::XMFLOAT4X4 LocalToWorld;	// Only with translation
-//	DirectX::XMFLOAT4X4 WorldToClip;	// Translation * View * Proj (Clip)
-//};
-//static_assert((sizeof(ConstantBufferPerObject) % 256) == 0, "Constant Buffer size must be aligned to 256-bytes boudary");
-//constexpr auto ConstantBufferPerObjectSize		= sizeof(ConstantBufferPerObject);
-//constexpr auto ConstantBufferPerObjectAlignment = alignof(ConstantBufferPerObject);
-
-// PrimitiveConstantBuffer and CameraConstantBuffer are defined in shaders/SharedTypes.h.
-// Only the size aliases below live here. Mind the field alignment note in that header
-// before adding to or reordering either of them.
+// Structs live in shaders/SharedTypes.h, only the sizes are here. Size is how much to copy,
+// Stride is how far apart two views may sit. Not interchangeable
 constexpr auto PrimitiveConstantBufferSize		= sizeof(PrimitiveConstantBuffer);
-constexpr auto PrimitiveConstantBufferAlignment = alignof(PrimitiveConstantBuffer);
+constexpr auto PrimitiveCbvStride				= AlignConstantBufferSize(PrimitiveConstantBufferSize);
 
-constexpr auto CameraConstantBufferSize = sizeof(CameraConstantBuffer);
+constexpr auto CameraConstantBufferSize			= sizeof(CameraConstantBuffer);
+constexpr auto CameraCbvStride					= AlignConstantBufferSize(CameraConstantBufferSize);
+
+// Pad in SharedTypes.h when one of these fires, with scalars rather than an array
+static_assert((PrimitiveConstantBufferSize % 16) == 0, "PrimitiveConstantBuffer needs a size divisible by 16");
+static_assert((CameraConstantBufferSize % 16) == 0,    "CameraConstantBuffer needs a size divisible by 16");
 
 // Camera matrices
 struct alignas(256) CameraMatrices
 {
 	DirectX::XMFLOAT4X4 ProjMat;			// this will store our projection matrix
 	DirectX::XMFLOAT4X4 ViewMat;			// this will store our view matrix
+	DirectX::XMFLOAT4X4 PrevViewProjMat;	// View * Proj as of the previous frame | velocity, per camera
 
 	DirectX::XMFLOAT4	Position;			// Position of the camera.
 	DirectX::XMFLOAT4	Direction;			// N | Direction of the camera.
@@ -155,26 +149,56 @@ struct alignas(256) ObjectMatrices
 				   const DirectX::XMFLOAT3 InitScale);
 	~ObjectMatrices() = default;
 
-	// Membre variables
+	// Member variables
 	DirectX::XMFLOAT4	RotVec;								// this will keep track of our rotation for object
 	DirectX::XMFLOAT4	ScaleVec;							// scale vec
 	DirectX::XMFLOAT4	PositionVec;						// position vector
 	DirectX::XMFLOAT4X4 ScaleRotMat;						// transformation matrix scale+rot
 	DirectX::XMFLOAT4X4 WorldMat;							// transformation matrix scale+rot+translation
+	DirectX::XMFLOAT4X4 PrevWorldMat;						// previous transformation matrix scale+rot+translation
 	
 	// Init Function | Translation and rotation are added to whatever is already there,
 	// scale replaces it. Handy for setting a scene up from the identity.
-	void Transform(const XMFLOAT3 TranslateTransform	= DX_IDENTITY_TRANSLATE3,
+	void SetTransform(const XMFLOAT3 TranslateTransform	= DX_IDENTITY_TRANSLATE3,
 					const XMFLOAT3 RotateTransform		= DX_IDENTITY_ROTATE3,
 					const XMFLOAT3 ScaleTransform		= DX_IDENTITY_SCALE3) noexcept;
 
-	// Replaces all three outright. An editor needs this, it hands over where the object
-	// should end up rather than how far to nudge it.
-	void SetTransform(const XMFLOAT3 Translation,
-					const XMFLOAT3 Rotation,
-					const XMFLOAT3 Scale) noexcept;
-
+	// Where it should end up, nothing is added. Rotation in degrees. For whoever knows the
+	// answer rather than the step: a widget that holds the value, a gizmo that dragged it there.
+	void SetAbsoluteTransform(const XMFLOAT3 Position,
+							const XMFLOAT3 RotationDegrees,
+							const XMFLOAT3 Scale) noexcept;
 };
+
+/**
+ * Rotation matrix of Euler angles in degrees, the product the object's own matrices are built
+ * from: X, then Y, then Z, about the world axes. Row vector convention like the rest of the
+ * engine, so a vector is turned by multiplying it from the left.
+ */
+_NODISCARD DirectX::XMMATRIX RotationFromEulerDegrees(const DirectX::XMFLOAT3& Degrees);
+
+/**
+ * The Euler angles RotationFromEulerDegrees turns into this rotation. The way back, for when
+ * a rotation was composed as a matrix and has to be stored as the three numbers.
+ *
+ * Several angle triples describe one rotation, this returns the one with Y in -90 to 90. At
+ * exactly +-90 degrees X and Z turn the same axis and only their sum matters, so all of it is
+ * put on X and Z is zero.
+ */
+_NODISCARD DirectX::XMFLOAT3 EulerDegreesFromRotation(DirectX::FXMMATRIX Rotation);
+
+/**
+ * The matrix that carries a normal from local to world space: the inverse transpose of the
+ * upper 3x3 of World, with nothing in the translation row or the w column. Row vector
+ * convention, so a normal is multiplied from the left: WorldNormal = Normal * Result.
+ *
+ * LocalToWorld shears a normal under a non uniform scale, this one keeps it perpendicular to
+ * the surface. The result is not unit length under scale, normalize it after.
+ *
+ * Like every other matrix it still has to be transposed for the GPU. A World with no inverse
+ * (a scale of zero on an axis) falls back to its own 3x3, which is as good as any there.
+ */
+_NODISCARD DirectX::XMMATRIX NormalMatrixFromWorld(DirectX::FXMMATRIX World);
 
 static_assert((sizeof(ObjectMatrices) % 256) == 0, "ObjectMatrices size must be aligned to 256-bytes boudary");
 constexpr auto ObjectMatricesSize		= sizeof(ObjectMatrices);
