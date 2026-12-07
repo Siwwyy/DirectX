@@ -227,7 +227,7 @@ class OutlinerPanel(QWidget):
         self.show_selection(renderer.selected)
 
     def _prune(self):
-        """What the engine no longer has can not be in a folder. It never removes objects, but a scene can be reloaded."""
+        """What the engine no longer has can not be in a folder. Objects deleted from the editor are followed in objects_deleted, but a scene can be reloaded."""
         objects, lights = self._counts
         self._filed = {key: folder for key, folder in self._filed.items()
                        if key[1] < (objects if key[0] == OBJECT else lights) and folder in self._folders}

@@ -9,10 +9,10 @@
 
 
 struct TextVertex {
-    TextVertex(float r, float g, float b, float a, float u, float v, float tw, float th, float x, float y, float w, float h) : color(r, g, b, a), uv(u, v, tw, th), pos(x, y, w, h) {}
-    XMFLOAT4 pos;
-    XMFLOAT4 uv;
-    XMFLOAT4 color;
+    TextVertex(float r, float g, float b, float a, float u, float v, float tw, float th, float x, float y, float w, float h) : Color(r, g, b, a), UV(u, v, tw, th), Pos(x, y, w, h) {}
+    XMFLOAT4 Pos;
+    XMFLOAT4 UV;
+    XMFLOAT4 Color;
 };
 
 #endif // D3D12_TEXT_RENDERER_H_INCLUDED

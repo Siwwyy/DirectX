@@ -36,7 +36,6 @@ float GetSpecularExponent(float Roughness)
 // easing it to exactly zero at Range so the light can be bounded without a visible cut off.
 float GetDistanceAttenuation(Light InLight, float DistanceSqr)
 {
-    // Clamped inverse square
     float RadiusSqr     = max(InLight.SourceRadius * InLight.SourceRadius, 1e-4);
     float Attenuation   = 1.0 / max(DistanceSqr, RadiusSqr);
 
@@ -293,7 +292,6 @@ float3 ShadeSurface(Texture2DArray ShadowDepth,
         float Attenuation   = 0.0;
         float3 LightDir     = GetLightDirection(CurrentLight, WorldPosition, Attenuation);
 
-        // Every light has a slice of its own now, so each one is occluded independently.
         // Skipped when the light already reaches nothing here.
         if (Attenuation > 0.0)
         {

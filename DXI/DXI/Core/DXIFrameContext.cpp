@@ -2,10 +2,8 @@
 
 #include "DXIFrameContext.h"
 
-// Namespaces
 using namespace Helpers;
 
-// Direct queue, everything this engine submits is graphics work
 static constexpr D3D12_COMMAND_LIST_TYPE COMMAND_LIST_TYPE = D3D12_COMMAND_LIST_TYPE_DIRECT;
 
 DXIFrameContext::~DXIFrameContext()
@@ -33,7 +31,6 @@ void DXIFrameContext::Init(const DXIDevice& Device, const UINT FrameCount)
 		FenceValues[FrameIdx] = 0;
 	}
 
-	// Create an event handle to use for frame synchronization.
 	FenceEvent = CreateEvent(nullptr, FALSE, FALSE, nullptr);
 	if (FenceEvent == nullptr)
 	{
@@ -69,7 +66,7 @@ void DXIFrameContext::Execute(const DXIDevice& Device, const UINT FrameIdx)
 	DXASSERT(CommandList, "Frame context must be initialized before submitting a frame");
 	DXASSERT(FrameIdx < Fences.size(), "Frame index is out of range");
 
-	ThrowIfFailed(CommandList->Close()); //close command list for execution
+	ThrowIfFailed(CommandList->Close());
 
 	DXCommandList* CommandLists[] = { CommandList.Get() };
 	Device.GetCommandQueue()->ExecuteCommandLists(_countof(CommandLists), CommandLists);

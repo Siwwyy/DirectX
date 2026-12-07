@@ -71,16 +71,17 @@ Output goes to the debug output, not a console, so attach a debugger or use Debu
 ## Python
 
 The engine runs in-process as the `dxi` module (pybind11) and draws into a window you own.
+Python 3.12 for both the module and the editor.
 
 ```sh
 cmake --build build --config Debug --target DXIPython
-python -m venv python\.venv
+py -3.12 -m venv python\.venv
 python\.venv\Scripts\pip install -r python\requirements.txt
 python\.venv\Scripts\python python\editor\main.py [--config Release] [--engine-args "-scene sponza"]
 ```
 
-- Output: `build/bin/<config>/dxi.<abi>.pyd`, next to the DLLs. Loads only in the Python
-  CMake found. Pick one with `-DPython_EXECUTABLE=...`. Skip with `-DDXI_BUILD_PYTHON=OFF`.
+- Output: `build/bin/<config>/dxi.cp312-win_amd64.pyd`, next to the DLLs. CMake looks for exactly
+  Python 3.12. Point it at another 3.12 install with `-DPython_EXECUTABLE=...`. Skip with `-DDXI_BUILD_PYTHON=OFF`.
 - Visual Studio: right click `DXIEditor` > Set as Startup Project, then F5. It builds the module
   and runs the editor with `python/.venv` (else the Python CMake found), so engine C++
   breakpoints work. Re-run `cmake` after creating the venv. Switches: `-DDXI_EDITOR_ARGS=...`,
@@ -187,7 +188,7 @@ Fetched at configure time into `build/_deps`. Nothing to install, no git needed.
 | [DirectXShaderCompiler](https://github.com/microsoft/DirectXShaderCompiler) | v1.9.2602.24 | Compiles the HLSL at startup |
 | [Dear ImGui](https://github.com/ocornut/imgui) | v1.90.9 | Debug panel |
 | [cgltf](https://github.com/jkuhlmann/cgltf) | v1.15 | glTF 2.0 parsing |
-| [pybind11](https://github.com/pybind/pybind11) | v2.13.6 | `dxi` Python module (needs Python 3.9+) |
+| [pybind11](https://github.com/pybind/pybind11) | v2.13.6 | `dxi` Python module (Python 3.12) |
 | [PySide6](https://pypi.org/project/PySide6-Essentials/) | 6.7+ | Editor, via pip, not fetched by CMake |
 
 Needs Windows with the Windows SDK, CMake 3.26 or newer (the scripts will find the copy

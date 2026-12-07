@@ -6,7 +6,7 @@
 #include "../Shading.hlsl"
 
 // G-buffer written by BasePass, registers follow the GBUFFER_* order of SharedTypes.h,
-// then depth, the shadow map, and the two sky cubes after them.
+// then depth and the shadow maps.
 //
 // Depth is the base pass's own depth target, sampled through an R32_FLOAT view of the same
 // memory it was rendered through, so it costs nothing extra. It holds the non linear clip
@@ -15,7 +15,7 @@ Texture2D           GBufferAlbedo               : register(t0);
 Texture2D           GBufferNormal               : register(t1);
 Texture2D           GBufferWorldPosition        : register(t2);
 Texture2D           GBufferMaterialParams       : register(t3);
-Texture2D           GBufferVelocity             : register(t4);     // uv step since the previous frame, nothing shades with it yet
+Texture2D           GBufferVelocity             : register(t4);     // UV step since the previous frame, nothing shades with it yet
 Texture2D           GBufferDepth                : register(t5);
 Texture2DArray      ShadowDepth                 : register(t6);     // one depth slice per directional or area light
 TextureCubeArray    ShadowDistance              : register(t7);     // six distance faces per point light

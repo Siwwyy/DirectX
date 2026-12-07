@@ -2,7 +2,6 @@
 
 #include "DXIDevice.h"
 
-// Namespaces
 using namespace Helpers;
 
 // Direct queue, everything this engine submits is graphics work
@@ -16,10 +15,8 @@ void DXIDevice::Init(const D3D_FEATURE_LEVEL FeatureLevel, const DXIDeviceOption
 	// invalidates the active device
 	const UINT DxgiFactoryFlags = EnableDebugLayer(Options);
 
-	//Create dxgi factory
 	ThrowIfFailed(CreateDXGIFactory2(DxgiFactoryFlags, IID_PPV_ARGS(&Factory)));
 
-	// Initialize device
 	ComPtr<IDXGIAdapter1> Adapter;
 	if (Options.bUseWarpAdapter)
 	{
@@ -41,7 +38,6 @@ void DXIDevice::Init(const D3D_FEATURE_LEVEL FeatureLevel, const DXIDeviceOption
 
 	SetBreakOnSeverity(Options.bBreakOnSeverity);
 
-	// Initialization of command queue
 	D3D12_COMMAND_QUEUE_DESC CommandQueueDesc	= {};
 	CommandQueueDesc.Flags						= D3D12_COMMAND_QUEUE_FLAG_NONE;
 	CommandQueueDesc.NodeMask					= 0; //single GPU env for now
@@ -73,7 +69,6 @@ UINT DXIDevice::EnableDebugLayer(const DXIDeviceOptions& Options)
 				DXLOG("Device: GPU based validation is on, expect it to be far slower\n")
 			}
 
-			// Enable additional debug layers.
 			DxgiFactoryFlags |= DXGI_CREATE_FACTORY_DEBUG;
 		}
 		else

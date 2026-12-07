@@ -7,44 +7,37 @@
 
 BasePass::BasePass()
 {
-	// Init shaders
-	
-	// Shaders compilation
 	DXShaderDefines<1> ShaderDefines;
 	ShaderDefines.AddDefine({ L"BASE_PASS", L"1" });
 
 	const DXIPATHS::FilePath VertexShaderPath = DXIPATHS::GetShaderDir / L"BasePass" / L"vertex_shader.hlsl";
 	const DXIPATHS::FilePath PixelShaderPath = DXIPATHS::GetShaderDir / L"BasePass" / L"pixel_shader.hlsl";
 
-	std::vector<LPCWSTR> arguments;
-	// String arguments
+	std::vector<LPCWSTR> Arguments;
 	//arguments.push_back(L"-enable-16bit-types");
 	//arguments.push_back(L"Qstrip_reflect");
-	arguments.push_back(L"-Werror");
-	arguments.push_back(L"-Wconversion");
-	// Defines arguments
-	arguments.push_back(DXC_ARG_ALL_RESOURCES_BOUND);
+	Arguments.push_back(L"-Werror");
+	Arguments.push_back(L"-Wconversion");
+	Arguments.push_back(DXC_ARG_ALL_RESOURCES_BOUND);
 #if DEBUG_MODE
-	arguments.push_back(DXC_ARG_SKIP_OPTIMIZATIONS);	//-Od
-	arguments.push_back(DXC_ARG_WARNINGS_ARE_ERRORS);	//-WX
-	arguments.push_back(DXC_ARG_DEBUG);					//-Zi
+	Arguments.push_back(DXC_ARG_SKIP_OPTIMIZATIONS);	//-Od
+	Arguments.push_back(DXC_ARG_WARNINGS_ARE_ERRORS);	//-WX
+	Arguments.push_back(DXC_ARG_DEBUG);					//-Zi
 #else
-	arguments.push_back(DXC_ARG_OPTIMIZATION_LEVEL3);	//
+	Arguments.push_back(DXC_ARG_OPTIMIZATION_LEVEL3);
 #endif
 
-	PSO.VertexShaderBlob	= GShaderCompiler.CompileShader(VertexShaderPath, L"main", L"vs_6_0", arguments, &ShaderDefines);
-	PSO.PixelShaderBlob		= GShaderCompiler.CompileShader(PixelShaderPath, L"main", L"ps_6_0", arguments, &ShaderDefines);
+	PSO.VertexShaderBlob	= GShaderCompiler.CompileShader(VertexShaderPath, L"main", L"vs_6_0", Arguments, &ShaderDefines);
+	PSO.PixelShaderBlob		= GShaderCompiler.CompileShader(PixelShaderPath, L"main", L"ps_6_0", Arguments, &ShaderDefines);
 }
 
 HRESULT BasePass::Init(DXDevice * Device, DXGraphicsCommandList * CommandList) noexcept
 {
-	HRESULT hr = S_OK;
+	HRESULT Hr = S_OK;
 
-	// Namespaces
 	using namespace Helpers;
 
-	//CONSTANTS
-	const DXGI_FORMAT						DEPTH_STENCIL_FORMAT	= DXGI_FORMAT::DXGI_FORMAT_D32_FLOAT;					//depth stencil format
+	const DXGI_FORMAT						DEPTH_STENCIL_FORMAT	= DXGI_FORMAT::DXGI_FORMAT_D32_FLOAT;
 	const DXGI_SAMPLE_DESC					SAMPLE_DESC				= SAMPLER_HELPER::CreateSampler(1, 0);
 
 	// Setup Root Signature | Each Add hands back the index to bind that parameter against
@@ -71,7 +64,7 @@ HRESULT BasePass::Init(DXDevice * Device, DXGraphicsCommandList * CommandList) n
 			D3D12_ROOT_SIGNATURE_FLAG_DENY_GEOMETRY_SHADER_ROOT_ACCESS);
 	}
 
-	// Input Layout | Matches VertexPositionuvNormalTangent
+	// Input Layout | Matches VertexPositionUVNormalTangentBitangent
 	PSO.InputLayout = 
 	{
 		{ "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
@@ -87,11 +80,9 @@ HRESULT BasePass::Init(DXDevice * Device, DXGraphicsCommandList * CommandList) n
 		PSO.RenderTargetFormats.push_back(GBuffer::GetFormat(static_cast<GBufferTarget>(TargetIdx)));
 	}
 
-	// Other things
 	PSO.DepthStencilFormat	= DEPTH_STENCIL_FORMAT;
 	PSO.SampleDesc			= SAMPLE_DESC;
 	
-	// Setup PSO
 	PSO.SetupPSO(Device);
 
 	// Same thing with culling off, for two sided materials. The cull mode is part of the
@@ -100,8 +91,7 @@ HRESULT BasePass::Init(DXDevice * Device, DXGraphicsCommandList * CommandList) n
 	TwoSidedPSO.RasterizerState.CullMode	= D3D12_CULL_MODE_NONE;
 	TwoSidedPSO.SetupPSO(Device);
 
-	// Return
-	return hr;
+	return Hr;
 }
 
 void BasePass::RenderPrimitive(DXGraphicsCommandList * const CommandList, const Primitive& Primitive) noexcept
@@ -115,7 +105,7 @@ void BasePass::RenderPrimitive(DXGraphicsCommandList * const CommandList, const 
 					PrimitiveMaterial ? PrimitiveMaterial->GetName().c_str() : L"no material",
 					Primitive.GetNumIndices());
 	{
-		CommandList->IASetVertexBuffers(0, 1, &Primitive.VertexFactory.VertexBufferView); // set the vertex buffer (using the vertex buffer view)
+		CommandList->IASetVertexBuffers(0, 1, &Primitive.VertexFactory.VertexBufferView);
 		CommandList->IASetIndexBuffer(&Primitive.VertexFactory.IndexBufferView);
 		CommandList->DrawIndexedInstanced(Primitive.GetNumIndices(), 1, 0, 0, 0);
 	}

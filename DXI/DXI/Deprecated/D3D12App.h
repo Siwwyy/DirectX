@@ -50,8 +50,8 @@ public:
 	void Destroy();
 
 	// Movement of camera
-	void OnKeyDown(UINT8 key);
-	void OnKeyUp(UINT8 key);
+	void OnKeyDown(UINT8 Key);
+	void OnKeyUp(UINT8 Key);
 	void OnMouseMove(int DeltaX, int DeltaY);
 
 private:

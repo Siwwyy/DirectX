@@ -87,38 +87,38 @@ ComPtr<ID3DBlob> DXIShaderCompiler::CompileShaderD3D(
 
 #if defined(_DEBUG)
 	// Enable better shader debugging with the graphics debugging tools.
-	UINT compileFlags = D3DCOMPILE_DEBUG | 
+	UINT CompileFlags = D3DCOMPILE_DEBUG | 
 						D3DCOMPILE_SKIP_OPTIMIZATION | 
 						D3DCOMPILE_WARNINGS_ARE_ERRORS;
 #else
-	UINT compileFlags = 0;
+	UINT CompileFlags = 0;
 #endif
 
-	ComPtr<ID3DBlob> code;
-	ComPtr<ID3DBlob> errorBlob;
-	auto hr = D3DCompileFromFile(
+	ComPtr<ID3DBlob> Code;
+	ComPtr<ID3DBlob> ErrorBlob;
+	auto Hr = D3DCompileFromFile(
 		ShaderAbsolutePath,
 		ShaderDefines,
 		D3D_COMPILE_STANDARD_FILE_INCLUDE,
 		EntryPoint, 
 		TargetProfile,
-		compileFlags,
+		CompileFlags,
 		0, 
-		&code, 
-		&errorBlob);
-	if (FAILED(hr))
+		&Code, 
+		&ErrorBlob);
+	if (FAILED(Hr))
 	{
-		if (errorBlob)
+		if (ErrorBlob)
 		{
-			OutputDebugStringA(static_cast<const char*>(errorBlob->GetBufferPointer()));
-			errorBlob->Release();
+			OutputDebugStringA(static_cast<const char*>(ErrorBlob->GetBufferPointer()));
+			ErrorBlob->Release();
 		}
-		if (code)
+		if (Code)
 		{
-			code->Release();
+			Code->Release();
 		}
 	}
-	return code;
+	return Code;
 }
 
 

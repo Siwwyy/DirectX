@@ -2,7 +2,6 @@
 
 #include "D3D12Renderer.h"
 
-// Own Includes
 // Scene building lives in D3D12RendererSceneInit.cpp, which is where Paths.h and
 // GltfLoader.h went with it. Nothing of Win32Proc in here: the window is the host's.
 #include "CommandLine.h"
@@ -12,7 +11,6 @@
 #include "PixEvents.h"
 #include "Paths.h"
 
-// Namespaces
 using namespace Helpers;
 
 
@@ -46,7 +44,6 @@ void D3D12Renderer::Initialize()
 	// which scene is coming
 	ActiveScene = GetRequestedScene();
 
-	// Off by default, since a pinned frame rate says nothing about how long a frame takes
 	bVSyncEnabled = DXICMD::HasFlag(L"vsync");
 	SwapChain.Init(Device, WindowHandle, WindowWidth, WindowHeight, BACK_BUFFER_COUNT);
 	DepthBuffer.Init(Device, WindowWidth, WindowHeight);
@@ -445,8 +442,8 @@ void D3D12Renderer::InitializeConstantBuffers()
 		const auto BufferDesc = CD3DX12_RESOURCE_DESC::Buffer(AlignConstantBufferSize(SizeInBytes));
 		ThrowIfFailed(Device.Get()->CreateCommittedResource(
 			&DX_HEAP_PROPERTY_UPLOAD,			// this heap will be used to upload the constant buffer data
-			D3D12_HEAP_FLAG_NONE,				// no flags
-			&BufferDesc,						// size of the resource heap
+			D3D12_HEAP_FLAG_NONE,
+			&BufferDesc,
 			D3D12_RESOURCE_STATE_GENERIC_READ,	// will be data that is read from so we keep it in the generic read state
 			nullptr,							// we do not have use an optimized clear value for constant buffers
 			IID_PPV_ARGS(&OutBuffer)));
@@ -463,7 +460,6 @@ void D3D12Renderer::InitializeConstantBuffers()
 	// a constant buffer view can start at
 	const UINT64 PrimitiveRegionSize = static_cast<UINT64>(MAX_PRIMITIVES) * PrimitiveCbvStride;
 
-	// Create mapped buffers
 	CreateMappedBuffer(PrimitiveRegionSize * BACK_BUFFER_COUNT,			PrimitiveCBV,	&PrimitiveCbvAddress,	L"Primitive Constant Buffer");
 	CreateMappedBuffer(CameraCbvStride * BACK_BUFFER_COUNT,				CameraCBV,		&CameraCbvAddress,		L"Camera Constant Buffer");
 	CreateMappedBuffer(LightsCbvStride * BACK_BUFFER_COUNT,				LightsCBV,		&LightsCbvAddress,		L"Lights Constant Buffer");
@@ -495,7 +491,7 @@ void D3D12Renderer::InitializePasses()
 	SceneTransformGizmoPass.Init(Device.Get(), FrameContext.GetCommandList());
 
 	// Only one CBV/SRV/UAV heap can be bound at a time, so everything LightPass samples
-	// goes into a single heap: the G-buffer targets, the shadow map, then both sky cubes
+	// goes into a single heap: the G-buffer targets, the depth and the shadow atlas
 	D3D12_DESCRIPTOR_HEAP_DESC HeapDesc	= {};
 	HeapDesc.NumDescriptors				= LightPass::GetSrvCount();
 	HeapDesc.Type						= D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
@@ -526,7 +522,7 @@ void D3D12Renderer::WriteLightInputViews()
 	SrvHandle.Offset(GBUFFER_DEPTH_SRV_COUNT, IncrementSize);
 	SceneShadowAtlas.CreateShaderResourceViews(Device.Get(), SrvHandle, IncrementSize);
 
-// The sky cubes used to follow the shadow atlas here, at t7 and t8
+	// The sky cubes used to follow the shadow atlas here, at t7 and t8
 }
 
 XMMATRIX D3D12Renderer::GetLightShadowViewProj(const LightBase& Light, const UINT FaceIdx) const
@@ -575,12 +571,11 @@ void D3D12Renderer::Update(float DeltaTime)
 		SetWindowText(WindowHandle, WindowText.c_str());
 	}
 
-	// Camera matrices
 	Camera.Update(ElapsedSeconds);
 
 	// NOTE | The constant uploads deliberately do not happen here. Update() runs before
 	// BeginFrame() picks the frame index, so writing them now would target the region the
-// GPU may still be reading. Render() uploads them once the index is known.
+	// GPU may still be reading. Render() uploads them once the index is known.
 }
 
 void D3D12Renderer::Render()
@@ -644,10 +639,8 @@ void D3D12Renderer::BeginFrame()
 
 	auto * const CommandList = FrameContext.GetCommandList();
 
-	// Indicate that the back buffer will be used as a render target
 	SwapChain.TransitionToRenderTarget(CommandList, CurrentFrameIdx);
 
-	// Set necessary state.
 	// NOTE | Each pass binds its own root signature, pipeline state and render targets
 	CommandList->RSSetViewports(1, &ViewPort);
 	CommandList->RSSetScissorRects(1, &ScissorRect);
@@ -687,22 +680,28 @@ void D3D12Renderer::RenderShadowPass()
 		// Both pipelines share the root signature, only the pipeline state changes
 		CommandList->SetGraphicsRootSignature(SceneShadowPass.GetRootSignature());
 
-		// Records one view: aim the shadow camera, then draw the scene into it
-		const auto RenderView = [&](const LightBase& Light, const UINT FaceIdx)
+		// Records one view: aim the shadow camera, bind the target it writes to, then draw the scene into it.
+		// The three steps run in that order for every view. The target bind is passed in because it differs:
+		// a cube face or a depth slice of the atlas.
+		const auto RenderView = [&](const LightBase& Light, const UINT FaceIdx, const auto& BindTarget)
 		{
+			// 1. Update CBV | the view matrix. Only a cube face reads the light position and range,
+			// it needs them to store a normalized distance
 			ShadowViewConstants ViewConstants = {};
 			XMStoreFloat4x4(&ViewConstants.WorldToLightClip, XMMatrixTranspose(GetLightShadowViewProj(Light, FaceIdx)));
-
-			// Only a cube face reads these, it needs them to store a normalized distance
 			if (Light.GetLightType() == LightType::Point)
 			{
-				const auto& PointLightRef		= static_cast<const PointLight&>(Light);
-				ViewConstants.LightPosition		= PointLightRef.GetPosition();
-				ViewConstants.LightRange		= PointLightRef.GetRange();
+				const auto& PointLightRef       = static_cast<const PointLight&>(Light);
+				ViewConstants.LightPosition     = PointLightRef.GetPosition();
+				ViewConstants.LightRange        = PointLightRef.GetRange();
 			}
-
 			CommandList->SetGraphicsRoot32BitConstants(SceneShadowPass.ShadowViewIdx, ShadowViewConstantCount, &ViewConstants, 0);
 
+			// 2. Update SRV and other buffers | the atlas slice or cube face becomes the target
+			BindTarget();
+
+			// 3. Render | each primitive takes its own object CBV (1), then RenderPrimitive binds the
+			// mesh buffers (2) and draws (3)
 			for (SIZE_T PrimitiveIdx = 0; PrimitiveIdx < Primitives.size(); ++PrimitiveIdx)
 			{
 				CommandList->SetGraphicsRootConstantBufferView(SceneShadowPass.PrimitiveCBVIdx, GetPrimitiveCbvAddress(PrimitiveIdx));
@@ -715,9 +714,9 @@ void D3D12Renderer::RenderShadowPass()
 			const auto& Light = *Lights[LightIdx];
 
 			DXI_PIX_BEGIN(CommandList, DXIPIXCOLORS::VIEW, L"%s | %s | slot %u",
-							Light.GetName().c_str(),
-							ToString(Light.GetLightType()),
-							LightIdx);
+						  Light.GetName().c_str(),
+						  ToString(Light.GetLightType()),
+						  LightIdx);
 			{
 				if (Light.GetLightType() == LightType::Point)
 				{
@@ -735,8 +734,7 @@ void D3D12Renderer::RenderShadowPass()
 					{
 						DXI_PIX_BEGIN(CommandList, DXIPIXCOLORS::VIEW, L"Face %s", FaceNames[FaceIdx]);
 						{
-							SceneShadowAtlas.BindCubeFace(CommandList, LightIdx, FaceIdx);
-							RenderView(Light, FaceIdx);
+							RenderView(Light, FaceIdx, [&]() { SceneShadowAtlas.BindCubeFace(CommandList, LightIdx, FaceIdx); });
 						}
 						DXI_PIX_END(CommandList);
 					}
@@ -746,8 +744,7 @@ void D3D12Renderer::RenderShadowPass()
 					// Depth only, a single view is enough
 					CommandList->SetPipelineState(SceneShadowPass.GetPipelineState());
 
-					SceneShadowAtlas.BindDepthSlice(CommandList, LightIdx);
-					RenderView(Light, 0);
+					RenderView(Light, 0, [&]() { SceneShadowAtlas.BindDepthSlice(CommandList, LightIdx); });
 				}
 			}
 			DXI_PIX_END(CommandList);
@@ -767,19 +764,21 @@ void D3D12Renderer::RenderBasePass()
 	// Surface only, every primitive lands in the G-buffer with its material applied and no lighting
 	DXI_PIX_BEGIN(CommandList, DXIPIXCOLORS::BASE_PASS, L"Base Pass | %zu primitives", Primitives.size());
 	{
+		// Root signature first, every root parameter below is set against it
+		CommandList->SetGraphicsRootSignature(SceneBasePass.GetRootSignature());
+
+		// 1. Update CBV | which debug view the panel asked for, the same for every primitive
+		CommandList->SetGraphicsRoot32BitConstant(SceneBasePass.DebugModeIdx, static_cast<UINT>(SceneDebugUI.GetBasePassDebugMode()), 0);
+
+		// 2. Update SRV and other buffers | the G-buffer and depth become targets, the G-buffer is cleared,
+		// and the material heap goes in
 		SceneGBuffer.TransitionToRenderTarget(CommandList);
 		DepthBuffer.TransitionToDepthWrite(CommandList);
 		SceneGBuffer.BindAsRenderTarget(CommandList, DepthBuffer.GetDsvHandle());
 		SceneGBuffer.Clear(CommandList);
 
-		CommandList->SetGraphicsRootSignature(SceneBasePass.GetRootSignature());
-
-		// set the descriptor heap shared by every material
 		DXDescriptorHeap* MaterialHeaps[] = { SharedMaterialHeap.GetHeap() };
 		CommandList->SetDescriptorHeaps(_countof(MaterialHeaps), MaterialHeaps);
-
-		// Which debug view the panel asked for, the same for every primitive
-		CommandList->SetGraphicsRoot32BitConstant(SceneBasePass.DebugModeIdx, static_cast<UINT>(SceneDebugUI.GetBasePassDebugMode()), 0);
 
 		// Both variants share the root signature, only the pipeline differs, so the
 		// state is swapped lazily instead of once per draw
@@ -794,15 +793,19 @@ void D3D12Renderer::RenderBasePass()
 			const auto * const PrimitiveMaterial = Primitive.GetMaterial();
 			DXASSERT(PrimitiveMaterial, "No material and no default registered, call Primitive::SetDefaultMaterial first");
 
+			// 1. Update CBV | this object's matrices
+			CommandList->SetGraphicsRootConstantBufferView(SceneBasePass.PrimitiveCBVIdx, GetPrimitiveCbvAddress(PrimitiveIdx));
+
+			// 2. Update SRV | the pipeline for the material's culling, then the material's textures
 			auto * const Pipeline = SceneBasePass.GetPipelineStateFor(PrimitiveMaterial->IsTwoSided());
 			if (Pipeline != BoundPipeline)
 			{
 				CommandList->SetPipelineState(Pipeline);
 				BoundPipeline = Pipeline;
 			}
-
 			CommandList->SetGraphicsRootDescriptorTable(SceneBasePass.MaterialTableIdx, PrimitiveMaterial->GetDescriptorTable());
-			CommandList->SetGraphicsRootConstantBufferView(SceneBasePass.PrimitiveCBVIdx, GetPrimitiveCbvAddress(PrimitiveIdx));
+
+			// 3. Render | RenderPrimitive binds the mesh buffers and draws
 			SceneBasePass.RenderPrimitive(CommandList, Primitive);
 		}
 	}
@@ -813,8 +816,16 @@ void D3D12Renderer::RenderLightPass()
 {
 	auto * const CommandList = FrameContext.GetCommandList();
 
-	// Shades what BasePass wrote, straight into the back buffer.
-	// Depth comes along with the G-buffer now: the base pass rendered through it, so it has
+	// Shades what BasePass wrote, straight into the back buffer. Root signature and pipeline
+	// first, the root parameters below are set against them
+	CommandList->SetGraphicsRootSignature(SceneLightPass.GetRootSignature());
+	CommandList->SetPipelineState(SceneLightPass.GetPipelineState());
+
+	// 1. Update CBV | the camera for the view position, and the lights of the scene
+	CommandList->SetGraphicsRootConstantBufferView(SceneLightPass.CameraCBVIdx, CameraCBV->GetGPUVirtualAddress() + (UINT64(CurrentFrameIdx) * CameraCbvStride));
+	CommandList->SetGraphicsRootConstantBufferView(SceneLightPass.LightsCBVIdx, LightsCBV->GetGPUVirtualAddress() + (UINT64(CurrentFrameIdx) * LightsCbvStride));
+
+	// 2. Update SRV and other buffers | Depth comes along with the G-buffer now: the base pass rendered through it, so it has
 	// to be flipped to a readable state before this pass samples the same memory.
 	SceneGBuffer.TransitionToShaderResource(CommandList);
 	DepthBuffer.TransitionToShaderResource(CommandList);
@@ -831,17 +842,13 @@ void D3D12Renderer::RenderLightPass()
 	const auto RtvHandle = SwapChain.GetRtvHandle(CurrentFrameIdx);
 	CommandList->OMSetRenderTargets(1, &RtvHandle, FALSE, nullptr);
 
-	CommandList->SetGraphicsRootSignature(SceneLightPass.GetRootSignature());
-	CommandList->SetPipelineState(SceneLightPass.GetPipelineState());
-
 	// the G-buffer and the shadow map live in their own heap, so swap it in for the material one
 	DXDescriptorHeap* LightHeaps[] = { LightInputsHeap.Get() };
 	CommandList->SetDescriptorHeaps(_countof(LightHeaps), LightHeaps);
 
-	CommandList->SetGraphicsRootDescriptorTable(SceneLightPass.GBufferTableIdx,	LightInputsHeap->GetGPUDescriptorHandleForHeapStart());
-	CommandList->SetGraphicsRootConstantBufferView(SceneLightPass.CameraCBVIdx,	CameraCBV->GetGPUVirtualAddress() + (UINT64(CurrentFrameIdx) * CameraCbvStride));
-	CommandList->SetGraphicsRootConstantBufferView(SceneLightPass.LightsCBVIdx,	LightsCBV->GetGPUVirtualAddress() + (UINT64(CurrentFrameIdx) * LightsCbvStride));
+	CommandList->SetGraphicsRootDescriptorTable(SceneLightPass.GBufferTableIdx, LightInputsHeap->GetGPUDescriptorHandleForHeapStart());
 
+	// 3. Render | one full screen triangle, no vertex buffer
 	SceneLightPass.RenderFullScreen(CommandList);
 }
 
@@ -872,7 +879,24 @@ void D3D12Renderer::RenderTangentFramePass()
 
 	DXI_PIX_BEGIN(CommandList, DXIPIXCOLORS::TANGENT_FRAME, L"Tangent Frame | %zu of %zu objects", FlaggedCount, Primitives.size());
 	{
-		// The light pass left the depth readable as a texture. The overlay tests against it,
+		// Root signature and pipeline first, the root parameters below are set against them
+		CommandList->SetGraphicsRootSignature(SceneTangentFramePass.GetRootSignature());
+		CommandList->SetPipelineState(SceneTangentFramePass.GetPipelineStateFor(Settings.bDepthTest));
+		CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+		// 1. Update CBV | the camera's matrix is the same for every primitive, only the object differs. The
+		// vector end points are offsets in world space, so they need the camera's own matrix
+		// and not the per object WorldToClip. Transposed for HLSL like every other matrix.
+		TangentFrameConstants ViewConstants = {};
+		XMStoreFloat4x4(&ViewConstants.WorldToCameraClip, XMMatrixTranspose(Camera.GetViewMatrix() * Camera.GetProjMatrix()));
+		ViewConstants.VectorLength      = Settings.VectorLength;
+		ViewConstants.VertexFraction    = Settings.GetVertexFraction();
+		ViewConstants.LineThickness     = Settings.LineThickness;
+		ViewConstants.ViewportSize      = { ViewPort.Width, ViewPort.Height };
+		ViewConstants.VectorMask        = Settings.GetVectorMask();
+		CommandList->SetGraphicsRoot32BitConstants(SceneTangentFramePass.ViewIdx, TangentFrameConstantCount, &ViewConstants, 0);
+
+		// 2. Update SRV and other buffers | The light pass left the depth readable as a texture. The overlay tests against it,
 		// which wants it as a depth target again, and it never writes to it.
 		DepthBuffer.TransitionToDepthWrite(CommandList);
 
@@ -880,24 +904,8 @@ void D3D12Renderer::RenderTangentFramePass()
 		const auto DsvHandle = DepthBuffer.GetDsvHandle();
 		CommandList->OMSetRenderTargets(1, &RtvHandle, FALSE, &DsvHandle);
 
-		CommandList->SetGraphicsRootSignature(SceneTangentFramePass.GetRootSignature());
-		CommandList->SetPipelineState(SceneTangentFramePass.GetPipelineStateFor(Settings.bDepthTest));
-		// BeginFrame already set triangles, which is what the quads need, but a pass should
-		// not lean on what an earlier one happened to leave behind
-		CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-
-		// The camera's matrix is the same for every primitive, only the object differs. The
-		// vector end points are offsets in world space, so they need the camera's own matrix
-		// and not the per object WorldToClip. Transposed for HLSL like every other matrix.
-		TangentFrameConstants ViewConstants = {};
-		XMStoreFloat4x4(&ViewConstants.WorldToCameraClip, XMMatrixTranspose(Camera.GetViewMatrix() * Camera.GetProjMatrix()));
-		ViewConstants.VectorLength	= Settings.VectorLength;
-		ViewConstants.VertexFraction = Settings.GetVertexFraction();
-		ViewConstants.LineThickness	= Settings.LineThickness;
-		ViewConstants.ViewportSize	= { ViewPort.Width, ViewPort.Height };
-		ViewConstants.VectorMask	= Settings.GetVectorMask();
-		CommandList->SetGraphicsRoot32BitConstants(SceneTangentFramePass.ViewIdx, TangentFrameConstantCount, &ViewConstants, 0);
-
+		// 3. Render | per flagged primitive, the object CBV first, then RenderPrimitive binds
+		// the mesh buffers and draws
 		for (SIZE_T PrimitiveIdx = 0; PrimitiveIdx < Primitives.size(); ++PrimitiveIdx)
 		{
 			if (!Primitives[PrimitiveIdx]->bShowTangentFrame)
@@ -943,29 +951,31 @@ void D3D12Renderer::RenderAxisGizmoPass()
 
 	DXI_PIX_BEGIN(CommandList, DXIPIXCOLORS::AXIS_GIZMO, L"Origin Axes | %zu of %zu objects", FlaggedCount, Primitives.size());
 	{
-		// Depth as a depth target again, the light pass left it readable as a texture. Tested
-		// against when the panel asks for it, never written to.
+		// Root signature and pipeline first, the root parameters below are set against them
+		CommandList->SetGraphicsRootSignature(SceneAxisGizmoPass.GetRootSignature());
+		CommandList->SetPipelineState(SceneAxisGizmoPass.GetPipelineStateFor(Settings.bDepthTest));
+		CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+		// 1. Update CBV | the camera's matrix is the same for every object, only the origin differs. An arrow
+		// tip is an offset in world space from the origin, so it needs the camera's own matrix
+		// and not the per object WorldToClip. Transposed for HLSL like every other matrix.
+		AxisGizmoConstants ViewConstants = {};
+		XMStoreFloat4x4(&ViewConstants.WorldToCameraClip, XMMatrixTranspose(Camera.GetViewMatrix() * Camera.GetProjMatrix()));
+		ViewConstants.AxisLength    = Settings.AxisLength;
+		ViewConstants.LineThickness = Settings.LineThickness;
+		ViewConstants.HeadSize      = Settings.HeadSize;
+		ViewConstants.ViewportSize  = { ViewPort.Width, ViewPort.Height };
+		CommandList->SetGraphicsRoot32BitConstants(SceneAxisGizmoPass.ViewIdx, AxisGizmoConstantCount, &ViewConstants, 0);
+
+		// 2. Update SRV and other buffers | Depth as a depth target again, the light pass left it readable as a texture.
+		// Tested against when the panel asks for it, never written to.
 		DepthBuffer.TransitionToDepthWrite(CommandList);
 
 		const auto RtvHandle = SwapChain.GetRtvHandle(CurrentFrameIdx);
 		const auto DsvHandle = DepthBuffer.GetDsvHandle();
 		CommandList->OMSetRenderTargets(1, &RtvHandle, FALSE, &DsvHandle);
 
-		CommandList->SetGraphicsRootSignature(SceneAxisGizmoPass.GetRootSignature());
-		CommandList->SetPipelineState(SceneAxisGizmoPass.GetPipelineStateFor(Settings.bDepthTest));
-		CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-
-		// The camera's matrix is the same for every object, only the origin differs. An arrow
-		// tip is an offset in world space from the origin, so it needs the camera's own matrix
-		// and not the per object WorldToClip. Transposed for HLSL like every other matrix.
-		AxisGizmoConstants ViewConstants = {};
-		XMStoreFloat4x4(&ViewConstants.WorldToCameraClip, XMMatrixTranspose(Camera.GetViewMatrix() * Camera.GetProjMatrix()));
-		ViewConstants.AxisLength	= Settings.AxisLength;
-		ViewConstants.LineThickness	= Settings.LineThickness;
-		ViewConstants.HeadSize		= Settings.HeadSize;
-		ViewConstants.ViewportSize	= { ViewPort.Width, ViewPort.Height };
-		CommandList->SetGraphicsRoot32BitConstants(SceneAxisGizmoPass.ViewIdx, AxisGizmoConstantCount, &ViewConstants, 0);
-
+		// 3. Render | per flagged object, its CBV first, then the draw
 		for (SIZE_T PrimitiveIdx = 0; PrimitiveIdx < Primitives.size(); ++PrimitiveIdx)
 		{
 			if (!Primitives[PrimitiveIdx]->bShowOriginAxes)
@@ -999,28 +1009,29 @@ void D3D12Renderer::RenderSelectionPass()
 
 	DXI_PIX_BEGIN(CommandList, DXIPIXCOLORS::SELECTION, L"Selection | %s", Selected->Name.c_str());
 	{
-		// Depth as a depth target again, the light pass left it readable as a texture. The tint
-		// tests against it, nothing here writes to it.
+		// Root signature first, the root parameters below are set against it
+		CommandList->SetGraphicsRootSignature(SceneSelectionPass.GetRootSignature());
+		CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+		// 1. Update CBV | one set of constants and one object buffer serve both pipelines, they share the root signature
+		SelectionConstants ViewConstants = {};
+		ViewConstants.BoxMin                    = Selected->VertexFactory.LocalBoundsMin;
+		ViewConstants.BoxMax                    = Selected->VertexFactory.LocalBoundsMax;
+		ViewConstants.SelectionLineThickness    = Settings.BoxThickness;
+		ViewConstants.SelectionColor            = { Settings.Color.x, Settings.Color.y, Settings.Color.z, Settings.TintStrength };
+		ViewConstants.SelectionViewport         = { ViewPort.Width, ViewPort.Height };
+		CommandList->SetGraphicsRoot32BitConstants(SceneSelectionPass.ViewIdx, SelectionConstantCount, &ViewConstants, 0);
+		CommandList->SetGraphicsRootConstantBufferView(SceneSelectionPass.PrimitiveCBVIdx, GetPrimitiveCbvAddress(SelectedIdx));
+
+		// 2. Update SRV and other buffers | Depth as a depth target again, the light pass left it readable as a texture.
+		// The tint tests against it, nothing here writes to it.
 		DepthBuffer.TransitionToDepthWrite(CommandList);
 
 		const auto RtvHandle = SwapChain.GetRtvHandle(CurrentFrameIdx);
 		const auto DsvHandle = DepthBuffer.GetDsvHandle();
 		CommandList->OMSetRenderTargets(1, &RtvHandle, FALSE, &DsvHandle);
 
-		CommandList->SetGraphicsRootSignature(SceneSelectionPass.GetRootSignature());
-		CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-
-		// One set of constants and one object buffer serve both pipelines, they share the root signature
-		SelectionConstants ViewConstants = {};
-		ViewConstants.BoxMin					= Selected->VertexFactory.LocalBoundsMin;
-		ViewConstants.BoxMax					= Selected->VertexFactory.LocalBoundsMax;
-		ViewConstants.SelectionLineThickness	= Settings.BoxThickness;
-		ViewConstants.SelectionColor			= { Settings.Color.x, Settings.Color.y, Settings.Color.z, Settings.TintStrength };
-		ViewConstants.SelectionViewport			= { ViewPort.Width, ViewPort.Height };
-		CommandList->SetGraphicsRoot32BitConstants(SceneSelectionPass.ViewIdx, SelectionConstantCount, &ViewConstants, 0);
-		CommandList->SetGraphicsRootConstantBufferView(SceneSelectionPass.PrimitiveCBVIdx, GetPrimitiveCbvAddress(SelectedIdx));
-
-		// Tint first so the box, which ignores depth, is drawn over it
+		// 3. Render | Tint first so the box, which ignores depth, is drawn over it
 		if (Settings.bShowTint)
 		{
 			CommandList->SetPipelineState(SceneSelectionPass.GetPipelineState());
@@ -1059,32 +1070,35 @@ void D3D12Renderer::RenderTransformGizmoPass()
 		// The same frame the mouse is tested against, so what is drawn is what can be grabbed
 		const GizmoFrame Frame = TransformGizmo::BuildFrame(BuildGizmoCamera(), *Selected, Settings);
 
-		// No depth, the handles are drawn over everything and leave the depth buffer alone
-		const auto RtvHandle = SwapChain.GetRtvHandle(CurrentFrameIdx);
-		CommandList->OMSetRenderTargets(1, &RtvHandle, FALSE, nullptr);
-
+		// Root signature and pipeline first, the root parameters below are set against them
 		CommandList->SetGraphicsRootSignature(SceneTransformGizmoPass.GetRootSignature());
 		CommandList->SetPipelineState(SceneTransformGizmoPass.GetPipelineState());
 		CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
+		// 1. Update CBV | the camera and the gizmo's placement, mode and hover state
 		const auto& CameraPosition = Camera.GetPosition();
 
 		TransformGizmoConstants ViewConstants = {};
 		XMStoreFloat4x4(&ViewConstants.WorldToCameraClip, XMMatrixTranspose(Camera.GetViewMatrix() * Camera.GetProjMatrix()));
-		ViewConstants.GizmoOrigin			= Frame.Origin;
-		ViewConstants.GizmoLength			= Frame.Length;
-		ViewConstants.GizmoAxisX			= Frame.Axes[0];
-		ViewConstants.GizmoAxisY			= Frame.Axes[1];
-		ViewConstants.GizmoAxisZ			= Frame.Axes[2];
-		ViewConstants.GizmoMode				= static_cast<UINT>(Settings.Mode);
-		ViewConstants.GizmoHoveredAxis		= SceneTransformGizmo.GetHoveredAxis();
-		ViewConstants.GizmoActiveAxis		= SceneTransformGizmo.GetActiveAxis();
-		ViewConstants.GizmoCameraPosition	= { CameraPosition.x, CameraPosition.y, CameraPosition.z };
-		ViewConstants.GizmoLineThickness	= Settings.LineThickness;
-		ViewConstants.GizmoViewport			= { ViewPort.Width, ViewPort.Height };
-		ViewConstants.GizmoHeadSize			= Settings.HeadSize;
+		ViewConstants.GizmoOrigin           = Frame.Origin;
+		ViewConstants.GizmoLength           = Frame.Length;
+		ViewConstants.GizmoAxisX            = Frame.Axes[0];
+		ViewConstants.GizmoAxisY            = Frame.Axes[1];
+		ViewConstants.GizmoAxisZ            = Frame.Axes[2];
+		ViewConstants.GizmoMode             = static_cast<UINT>(Settings.Mode);
+		ViewConstants.GizmoHoveredAxis      = SceneTransformGizmo.GetHoveredAxis();
+		ViewConstants.GizmoActiveAxis       = SceneTransformGizmo.GetActiveAxis();
+		ViewConstants.GizmoCameraPosition   = { CameraPosition.x, CameraPosition.y, CameraPosition.z };
+		ViewConstants.GizmoLineThickness    = Settings.LineThickness;
+		ViewConstants.GizmoViewport         = { ViewPort.Width, ViewPort.Height };
+		ViewConstants.GizmoHeadSize         = Settings.HeadSize;
 		CommandList->SetGraphicsRoot32BitConstants(SceneTransformGizmoPass.ViewIdx, TransformGizmoConstantCount, &ViewConstants, 0);
 
+		// 2. Update SRV and other buffers | No depth, the handles are drawn over everything and leave the depth buffer alone
+		const auto RtvHandle = SwapChain.GetRtvHandle(CurrentFrameIdx);
+		CommandList->OMSetRenderTargets(1, &RtvHandle, FALSE, nullptr);
+
+		// 3. Render | the handles have no vertex buffer, RenderGizmo draws them from the pass's own data
 		SceneTransformGizmoPass.RenderGizmo(CommandList, Settings.Mode);
 	}
 	DXI_PIX_END(CommandList);
@@ -1113,7 +1127,6 @@ void D3D12Renderer::EndFrame()
 {
 	auto * const CommandList = FrameContext.GetCommandList();
 
-	// Indicate that the back buffer will now be used to present
 	SwapChain.TransitionToPresent(CommandList, CurrentFrameIdx);
 
 	FrameContext.Execute(Device, CurrentFrameIdx);
@@ -1121,7 +1134,7 @@ void D3D12Renderer::EndFrame()
 
 	// No wait here on purpose. Execute() signalled this frame's fence, and BeginFrame()
 	// blocks on it only once this frame index comes back around, which leaves the CPU
-// free to record the next frames in the meantime.
+	// free to record the next frames in the meantime.
 	// The one exception is a frame that holds the copies for a dump, see FinishFrameDump
 	FinishFrameDump();
 }
@@ -1243,7 +1256,6 @@ void D3D12Renderer::UploadLightConstants()
 		// Not named Light, that is now the shared struct type this loop writes into
 		const auto& SceneLight = *Lights[LightIdx];
 
-		// Get light constants i.e., per light pos, etc.
 		LightsCbv.Lights[LightIdx] = SceneLight.GetLightConstants();
 
 		// One slice per light, so the index is the slot. NO_SHADOW_CASTER already means
@@ -1278,10 +1290,8 @@ void D3D12Renderer::UploadPrimitiveConstants()
 		const auto ViewMat = Camera.GetViewMatrix();
 		const auto ProjMat = Camera.GetProjMatrix();
 
-		// World Mat for Primitive
 		const auto PrimitiveWorldMatrix = Primitives[PrimitiveIdx]->GetWorldMatrix();
 
-		// WorldToClip (Remember to transpose for HLSL/GPU)
 		const XMMATRIX LocalToWorld	= XMLoadFloat4x4(&PrimitiveWorldMatrix);
 		const XMMATRIX WorldToClip	= LocalToWorld * ViewMat * ProjMat;
 

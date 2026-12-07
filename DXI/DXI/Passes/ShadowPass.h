@@ -26,13 +26,9 @@ class ShadowPass : public PassBase
 
 public:
 
-	// Ctors & DCtor
 	ShadowPass();
 	~ShadowPass() = default;
 
-	/**
-	 * Init
-	 */
 	HRESULT Init(DXDevice* Device, DXGraphicsCommandList* CommandList) noexcept override;
 
 	/**
@@ -47,7 +43,7 @@ public:
 		return DistancePSO.PipelineState.Get();
 	}
 
-	// Root parameter indices, the caller binds them before Render
+	// Root parameter indices, the caller binds them before RenderPrimitive
 	// Assigned by the builder in Init rather than written out here, so they cannot
 	// disagree with the order the root signature was actually assembled in.
 	UINT PrimitiveCBVIdx	= 0;	// b0 | Per object, only LocalToWorld is read

@@ -11,7 +11,6 @@
 #include <type_traits>
 #include <utility>
 
-// usings
 using TypeOfIndice = DWORD;
 
 /** Supported vertex layouts, one for each of the Vertex structs below. */
@@ -42,8 +41,8 @@ struct VertexPosition
 	DirectX::XMFLOAT4 Position;	// 3D position, W is typically 1
 
 	/** Position (x,y,z[,pw]). */
-	VertexPosition(float x = 0.0f, float y = 0.0f, float z = 0.0f, float pw = 1.0f) noexcept
-		: Position(x, y, z, pw)
+	VertexPosition(float X = 0.0f, float Y = 0.0f, float Z = 0.0f, float Pw = 1.0f) noexcept
+		: Position(X, Y, Z, Pw)
 	{
 	}
 
@@ -86,11 +85,11 @@ struct VertexPositionNormal
 	DirectX::XMFLOAT4 Normal;	// Surface normal, W unused
 
 	/** Position (x,y,z[,pw]) and normal (nx,ny,nz[,nw]). */
-	VertexPositionNormal(float x = 0.0f, float y = 0.0f, float z = 0.0f,
-						float nx = 0.0f, float ny = 0.0f, float nz = 1.0f,
-						float pw = 1.0f, float nw = 0.0f) noexcept
-		: Position(x, y, z, pw)
-		, Normal(nx, ny, nz, nw)
+	VertexPositionNormal(float X = 0.0f, float Y = 0.0f, float Z = 0.0f,
+						float Nx = 0.0f, float Ny = 0.0f, float Nz = 1.0f,
+						float Pw = 1.0f, float Nw = 0.0f) noexcept
+		: Position(X, Y, Z, Pw)
+		, Normal(Nx, Ny, Nz, Nw)
 	{
 	}
 
@@ -132,14 +131,14 @@ struct VertexPositionColor
 	};
 
 	DirectX::XMFLOAT4 Position;	// 3D position, W is typically 1
-	DirectX::XMFLOAT4 Color;	// RGBA colour
+	DirectX::XMFLOAT4 Color;
 
 	/** Position (x,y,z[,pw]) and colour (r,g,b,a). */
-	VertexPositionColor(float x = 0.0f, float y = 0.0f, float z = 0.0f,
-						float r = 1.0f, float g = 1.0f, float b = 1.0f, float a = 1.0f,
-						float pw = 1.0f) noexcept
-		: Position(x, y, z, pw)
-		, Color(r, g, b, a)
+	VertexPositionColor(float X = 0.0f, float Y = 0.0f, float Z = 0.0f,
+						float R = 1.0f, float G = 1.0f, float B = 1.0f, float A = 1.0f,
+						float Pw = 1.0f) noexcept
+		: Position(X, Y, Z, Pw)
+		, Color(R, G, B, A)
 	{
 	}
 
@@ -182,17 +181,17 @@ struct VertexPositionColorNormal
 	};
 
 	DirectX::XMFLOAT4 Position;	// 3D position, W is typically 1
-	DirectX::XMFLOAT4 Color;	// RGBA colour
+	DirectX::XMFLOAT4 Color;
 	DirectX::XMFLOAT4 Normal;	// Surface normal, W unused
 
 	/** Position (x,y,z[,pw]), colour (r,g,b,a) and normal (nx,ny,nz[,nw]). */
-	VertexPositionColorNormal(float x = 0.0f, float y = 0.0f, float z = 0.0f,
-								float r = 1.0f, float g = 1.0f, float b = 1.0f, float a = 1.0f,
-								float nx = 0.0f, float ny = 0.0f, float nz = 1.0f,
-								float pw = 1.0f, float nw = 0.0f) noexcept
-		: Position(x, y, z, pw)
-		, Color(r, g, b, a)
-		, Normal(nx, ny, nz, nw)
+	VertexPositionColorNormal(float X = 0.0f, float Y = 0.0f, float Z = 0.0f,
+								float R = 1.0f, float G = 1.0f, float B = 1.0f, float A = 1.0f,
+								float Nx = 0.0f, float Ny = 0.0f, float Nz = 1.0f,
+								float Pw = 1.0f, float Nw = 0.0f) noexcept
+		: Position(X, Y, Z, Pw)
+		, Color(R, G, B, A)
+		, Normal(Nx, Ny, Nz, Nw)
 	{
 	}
 
@@ -236,14 +235,14 @@ struct VertexPositionUV
 	};
 
 	DirectX::XMFLOAT4 Position;	// 3D position, W is typically 1
-	DirectX::XMFLOAT2 UV;		// Texture coordinates
+	DirectX::XMFLOAT2 UV;
 
 	/** Position (x,y,z[,pw]) and UV (u,v). */
-	VertexPositionUV(float x = 0.0f, float y = 0.0f, float z = 0.0f,
-							float u = 0.0f, float v = 0.0f,
-							float pw = 1.0f) noexcept
-		: Position(x, y, z, pw)
-		, UV(u, v)
+	VertexPositionUV(float X = 0.0f, float Y = 0.0f, float Z = 0.0f,
+							float U = 0.0f, float V = 0.0f,
+							float Pw = 1.0f) noexcept
+		: Position(X, Y, Z, Pw)
+		, UV(U, V)
 	{
 	}
 
@@ -286,17 +285,17 @@ struct VertexPositionUVNormal
 	};
 
 	DirectX::XMFLOAT4 Position;	// 3D position, W is typically 1
-	DirectX::XMFLOAT2 UV;		// Texture coordinates
+	DirectX::XMFLOAT2 UV;
 	DirectX::XMFLOAT4 Normal;	// Surface normal, W unused
 
 	/** Position (x,y,z[,pw]), UV (u,v) and normal (nx,ny,nz[,nw]). */
-	VertexPositionUVNormal(float x = 0.0f, float y = 0.0f, float z = 0.0f,
-								float u = 0.0f, float v = 0.0f,
-								float nx = 0.0f, float ny = 0.0f, float nz = 1.0f,
-								float pw = 1.0f, float nw = 0.0f) noexcept
-		: Position(x, y, z, pw)
-		, UV(u, v)
-		, Normal(nx, ny, nz, nw)
+	VertexPositionUVNormal(float X = 0.0f, float Y = 0.0f, float Z = 0.0f,
+								float U = 0.0f, float V = 0.0f,
+								float Nx = 0.0f, float Ny = 0.0f, float Nz = 1.0f,
+								float Pw = 1.0f, float Nw = 0.0f) noexcept
+		: Position(X, Y, Z, Pw)
+		, UV(U, V)
+		, Normal(Nx, Ny, Nz, Nw)
 	{
 	}
 
@@ -347,7 +346,7 @@ struct VertexPositionUVNormalTangent
 	};
 
 	DirectX::XMFLOAT4 Position;	// 3D position, W is typically 1
-	DirectX::XMFLOAT2 UV;		// Texture coordinates
+	DirectX::XMFLOAT2 UV;
 	DirectX::XMFLOAT4 Normal;	// Surface normal, W unused
 	DirectX::XMFLOAT4 Tangent;	// Along growing U, W is the sign the bitangent is flipped by
 
@@ -355,13 +354,13 @@ struct VertexPositionUVNormalTangent
 	 * Position (x,y,z[,pw]), UV (u,v) and normal (nx,ny,nz[,nw]). The tangent defaults to
 	 * the x axis, ComputeFaceNormalTangent fills in the real one.
 	 */
-	VertexPositionUVNormalTangent(float x = 0.0f, float y = 0.0f, float z = 0.0f,
-										float u = 0.0f, float v = 0.0f,
-										float nx = 0.0f, float ny = 0.0f, float nz = 1.0f,
-										float pw = 1.0f, float nw = 0.0f) noexcept
-		: Position(x, y, z, pw)
-		, UV(u, v)
-		, Normal(nx, ny, nz, nw)
+	VertexPositionUVNormalTangent(float X = 0.0f, float Y = 0.0f, float Z = 0.0f,
+										float U = 0.0f, float V = 0.0f,
+										float Nx = 0.0f, float Ny = 0.0f, float Nz = 1.0f,
+										float Pw = 1.0f, float Nw = 0.0f) noexcept
+		: Position(X, Y, Z, Pw)
+		, UV(U, V)
+		, Normal(Nx, Ny, Nz, Nw)
 		, Tangent(1.0f, 0.0f, 0.0f, 1.0f)
 	{
 	}
@@ -416,7 +415,7 @@ struct VertexPositionUVNormalTangentBitangent
 	};
 
 	DirectX::XMFLOAT4 Position;		// 3D position, W is typically 1
-	DirectX::XMFLOAT2 UV;			// Texture coordinates
+	DirectX::XMFLOAT2 UV;
 	DirectX::XMFLOAT4 Normal;		// Surface normal, W unused
 	DirectX::XMFLOAT4 Tangent;		// Along growing U, W is the handedness as in the layout above
 	DirectX::XMFLOAT4 Bitangent;	// Along growing V, W unused
@@ -425,13 +424,13 @@ struct VertexPositionUVNormalTangentBitangent
 	 * Position (x,y,z[,pw]), UV (u,v) and normal (nx,ny,nz[,nw]). Tangent and bitangent
 	 * default to the x and y axes, ComputeFaceNormalTangent fills in the real ones.
 	 */
-	VertexPositionUVNormalTangentBitangent(float x = 0.0f, float y = 0.0f, float z = 0.0f,
-												float u = 0.0f, float v = 0.0f,
-												float nx = 0.0f, float ny = 0.0f, float nz = 1.0f,
-												float pw = 1.0f, float nw = 0.0f) noexcept
-		: Position(x, y, z, pw)
-		, UV(u, v)
-		, Normal(nx, ny, nz, nw)
+	VertexPositionUVNormalTangentBitangent(float X = 0.0f, float Y = 0.0f, float Z = 0.0f,
+												float U = 0.0f, float V = 0.0f,
+												float Nx = 0.0f, float Ny = 0.0f, float Nz = 1.0f,
+												float Pw = 1.0f, float Nw = 0.0f) noexcept
+		: Position(X, Y, Z, Pw)
+		, UV(U, V)
+		, Normal(Nx, Ny, Nz, Nw)
 		, Tangent(1.0f, 0.0f, 0.0f, 1.0f)
 		, Bitangent(0.0f, 1.0f, 0.0f, 0.0f)
 	{
@@ -535,7 +534,7 @@ std::array<Out, N> ComputeFaceNormalTangent(const In (&VertexArray)[N], const Ty
 	constexpr size_t NumVerticesPerTriangle	= 3;
 	constexpr size_t NumTriangles			= M / NumVerticesPerTriangle;
 
-	std::array<Out, N> out{};
+	std::array<Out, N> Result{};
 
 	for (size_t TriangleIdx = 0; TriangleIdx < NumTriangles; ++TriangleIdx)
 	{
@@ -558,35 +557,34 @@ std::array<Out, N> ComputeFaceNormalTangent(const In (&VertexArray)[N], const Ty
 
 		for (const TypeOfIndice Index : Indices)
 		{
-			out[Index].Position	= DirectX::XMFLOAT4(VertexArray[Index].Position.x, VertexArray[Index].Position.y, VertexArray[Index].Position.z, 1.f);
-			out[Index].UV	= DirectX::XMFLOAT2(VertexArray[Index].UV.x, VertexArray[Index].UV.y);
-			out[Index].Normal	= Frame.Normal;
-			out[Index].Tangent	= Frame.Tangent;
+			Result[Index].Position	= DirectX::XMFLOAT4(VertexArray[Index].Position.x, VertexArray[Index].Position.y, VertexArray[Index].Position.z, 1.f);
+			Result[Index].UV	= DirectX::XMFLOAT2(VertexArray[Index].UV.x, VertexArray[Index].UV.y);
+			Result[Index].Normal	= Frame.Normal;
+			Result[Index].Tangent	= Frame.Tangent;
 
 			if constexpr (HasBitangent<Out>::value)
 			{
-				out[Index].Bitangent = Frame.Bitangent;
+				Result[Index].Bitangent = Frame.Bitangent;
 			}
 		}
 	}
 
-	return out;
+	return Result;
 }
 
 template<typename In, typename Out, size_t N, size_t M>
 std::array<Out, N> ComputeFaceNormal(const In (&VertexArray)[N], const TypeOfIndice (&IndicesList)[M])
 {
-	constexpr size_t NumVertices = N;	// Number of vertices in the input array
-	constexpr size_t NumVerticesPerTriangle = 3;	// Number of vertices in triangle (everytime its 3, but who knows?)
+	constexpr size_t NumVertices = N;
+	constexpr size_t NumVerticesPerTriangle = 3;
 	constexpr size_t NumTriangles = M / NumVerticesPerTriangle; // Assuming each triangle is defined by 3 indices
-	std::array<Out, N> out{};
+	std::array<Out, N> Result{};
 
-	for (size_t i = 0; i < NumTriangles; ++i)
+	for (size_t TriIdx = 0; TriIdx < NumTriangles; ++TriIdx)
 	{
-		// Get values
-		const TypeOfIndice IdxX0	= IndicesList[i * NumVerticesPerTriangle + 0];
-		const TypeOfIndice IdxX1	= IndicesList[i * NumVerticesPerTriangle + 1];
-		const TypeOfIndice IdxX2	= IndicesList[i * NumVerticesPerTriangle + 2];
+		const TypeOfIndice IdxX0	= IndicesList[TriIdx * NumVerticesPerTriangle + 0];
+		const TypeOfIndice IdxX1	= IndicesList[TriIdx * NumVerticesPerTriangle + 1];
+		const TypeOfIndice IdxX2	= IndicesList[TriIdx * NumVerticesPerTriangle + 2];
 		const In& Vertex0	= VertexArray[IdxX0];
 		const In& Vertex1	= VertexArray[IdxX1];
 		const In& Vertex2	= VertexArray[IdxX2];
@@ -605,31 +603,23 @@ std::array<Out, N> ComputeFaceNormal(const In (&VertexArray)[N], const TypeOfInd
 #endif 
 
 		// SANITY CHECKS
-		// Check if normal is not a zero vector
-		// Create a zero vector to compare against
 		XMVECTOR Epsilon	= XMVectorSplatEpsilon();
 		XMVECTOR ZeroVector = XMVectorZero();
 
-		// Perform the near equality check
-		// The result is a control vector that can be tested
 		bool IsNormalNearZero = XMVector3NearEqual(Normal, ZeroVector, Epsilon);
 		DXASSERT(!IsNormalNearZero, "Normal vector can not be zero vector");
 
-		// Check if normal length is equal to 1.0 (Unit Length Vector
 		XMVECTOR UnitVector		= XMVectorSet(1.0f, 0.0f, 0.0f, 0.0f);
 		bool IsNormalUnitLength = XMVector3NearEqual(XMVector3Length(Normal), XMVector3Length(UnitVector), Epsilon);
 		DXASSERT(IsNormalUnitLength, "Normal vector should be unit length vector");
 
-		// Serialize to bytes
 		std::vector<BYTE> DataVertex0 = Vertex0.SerializeToBytes();
 		std::vector<BYTE> DataVertex1 = Vertex1.SerializeToBytes();
 		std::vector<BYTE> DataVertex2 = Vertex2.SerializeToBytes();
 
-		// Create NormalXYZW for memcpy
 		const float NormalXYZW[]	= { XMVectorGetX(Normal), XMVectorGetY(Normal), XMVectorGetZ(Normal), 0.0f };
 		const size_t NormalSize		= sizeof(NormalXYZW);
 
-		// Resize to fill Normals
 		DataVertex0.resize(DataVertex0.size() + NormalSize);
 		DataVertex1.resize(DataVertex1.size() + NormalSize);
 		DataVertex2.resize(DataVertex2.size() + NormalSize);
@@ -639,7 +629,6 @@ std::array<Out, N> ComputeFaceNormal(const In (&VertexArray)[N], const TypeOfInd
 		std::memcpy(&DataVertex1[DataVertex1.size() - NormalSize], NormalXYZW, NormalSize);
 		std::memcpy(&DataVertex2[DataVertex2.size() - NormalSize], NormalXYZW, NormalSize);
 
-		// Create Vertices with Normals
 		Out Vertex0WithNormal;
 		Out Vertex1WithNormal;
 		Out Vertex2WithNormal;
@@ -649,13 +638,11 @@ std::array<Out, N> ComputeFaceNormal(const In (&VertexArray)[N], const TypeOfInd
 		Vertex1WithNormal.DeserializeFromBytes(DataVertex1);
 		Vertex2WithNormal.DeserializeFromBytes(DataVertex2);
 
-		// Assign values
-		out[IdxX0] = Vertex0WithNormal;
-		out[IdxX1] = Vertex1WithNormal;
-		out[IdxX2] = Vertex2WithNormal;
+		Result[IdxX0] = Vertex0WithNormal;
+		Result[IdxX1] = Vertex1WithNormal;
+		Result[IdxX2] = Vertex2WithNormal;
 	}
-	// Return
-	return out;
+	return Result;
 }
 
 /**
@@ -678,7 +665,6 @@ struct VertexInitData
 	DISABLE_COPY(VertexInitData)
 	ENABLE_MOVE(VertexInitData)
 
-	// Constants
 	constexpr static size_t MaxVertexDataSize	= 2 << 10;		// Maximum size of vertex data in bytes (adjust as needed)
 	constexpr static size_t MaxIndexDataSize	= 2 << 10;		// Maximum size of index data in bytes (adjust as needed)
 	constexpr static size_t MaxElementDescSize	= 3;			// Maximum number of input element descriptions (adjust as needed)
@@ -689,7 +675,6 @@ struct VertexInitData
 	std::vector<TypeOfVertex>					VertexData{};
 	std::vector<TypeOfIndice>					IndexData{};
 
-	// Make function to initialize init data for vertex.
 	template<std::size_t NumVertices>
 	static VertexInitData<TypeOfVertex> CreateVertexInitData(
 		const std::array<TypeOfVertex, NumVertices>& Vertices, 
@@ -699,28 +684,24 @@ struct VertexInitData
 		VertexInitData<TypeOfVertex> InitData;
 		InitData.Type = TypeOfVertex::VertexTypeValue;
 
-		// Input Element Desc
 		InitData.InputElementDesc.insert(
 			InitData.InputElementDesc.end(),
 			TypeOfVertex::InputElementDesc,
 			TypeOfVertex::InputElementDesc + TypeOfVertex::InputElementCount
 		);
 
-		// Vertex Data
 		InitData.VertexData.insert(
 			InitData.VertexData.end(),
 			Vertices.begin(),
 			Vertices.end()
 		);
 
-		// Index Data
 		InitData.IndexData.insert(
 			InitData.IndexData.end(),
 			IndicesArray,
 			IndicesArray + NumIndices
 		);
 
-		// Return
 		return InitData; //RVO / NRVO
 	}
 
@@ -749,7 +730,6 @@ struct VertexInitData
 		return InitData;
 	}
 
-	// Default ctors/dctors
 	VertexInitData() = default;
 	~VertexInitData() = default;
 };
@@ -781,19 +761,14 @@ public:
 	template<typename VertexStructType>
 	HRESULT Init(DXDevice* Device, DXGraphicsCommandList * CommandList, VertexInitData<VertexStructType> InitData)
 	{
-		// HRESULT, just in case...
-		HRESULT hr = S_OK;
-		// Store vertex type
+		HRESULT Hr = S_OK;
 		Type = InitData.Type;
 		// Keep what picking needs before the buffers are handed over. The GPU copy can not be read back.
 		CacheCpuGeometry(InitData.VertexData, InitData.IndexData);
-		// Create and upload vertex buffer
 		CreateAndUploadVertexBuffer(Device, CommandList,	std::move(InitData.VertexData));
-		// Create and upload index buffer
 		CreateAndUploadIndexBuffer(Device,	CommandList,	std::move(InitData.IndexData));
 
-		// Return
-		return hr;
+		return Hr;
 	}
 
 	ComPtr<DXResource>			VertexBufferUpload;	// Source of the copy, must outlive it
@@ -811,7 +786,6 @@ public:
 				: 0;
 	}
 
-	// Index Buffer
 	ComPtr<DXResource>			IndexBufferUpload;
 	ComPtr<DXResource>			IndexBuffer;
 	D3D12_INDEX_BUFFER_VIEW		IndexBufferView;
@@ -902,10 +876,9 @@ private:
 
 		// Vertex type size in bytes (e.g. sizeof(VertexPositionNormal) = 32 bytes)
 		const auto VertexTypeSize	= static_cast<UINT>(VertexTypeSizes[static_cast<uint32_t>(Type)]);
-		// Vertex buffer size in bytes = number of vertices * size of each vertex (based on the vertex type)
+		// Vertex buffer size in bytes
 		const auto VertexBufferSize	= static_cast<UINT>(VertexData.size() * VertexTypeSize);
 
-		// Basic validation
 		DXASSERT(Device != nullptr,												"Device can not be null");
 		DXASSERT(CommandList != nullptr,										"CommandList can not be null");
 		DXASSERT(VertexBufferSize > 0,											"Vertex buffer size must be >0");
@@ -936,14 +909,12 @@ private:
 		VertexSubData.RowPitch   = VertexBufferSize;
 		VertexSubData.SlicePitch = VertexSubData.RowPitch;
 
-		// Upload to GPU
 		UpdateSubresources(CommandList, VertexGPU.GetPointer(), VertexUploadToGPU.GetPointer(), 0, 0, 1, &VertexSubData);
 
 		// Transition to the vertex buffer state
 		const auto VertexBarrier = CD3DX12_RESOURCE_BARRIER::Transition(VertexGPU.GetPointer(), StateBefore, StateAfter);
 		CommandList->ResourceBarrier(1, &VertexBarrier);
 
-		// Store views/resources on the factory
 		VertexBufferView   = VertexGPU.CreateView(VertexTypeSize, VertexBufferSize);
 		VertexBuffer       = VertexGPU.ReleaseResource();
 		VertexBufferUpload = VertexUploadToGPU.ReleaseResource();
@@ -959,7 +930,6 @@ private:
 		// Total size of index buffer in bytes
 		const auto IndexBufferSize	= static_cast<UINT>(IndexData.size() * IndexTypeSize);
 
-		// Basic validation
 		DXASSERT(Device != nullptr,												"Device can not be null");
 		DXASSERT(CommandList != nullptr,										"CommandList can not be null");
 		DXASSERT(IndexBufferSize > 0,											"Index buffer size must be >0");
@@ -990,14 +960,12 @@ private:
 		IndexSubData.RowPitch   = IndexBufferSize;
 		IndexSubData.SlicePitch = IndexSubData.RowPitch;
 
-		// Upload to GPU
 		UpdateSubresources<1>(CommandList, IndexGPU.GetPointer(), IndexUploadToGPU.GetPointer(), 0, 0, 1, &IndexSubData);
 
 		// Transition to the index buffer state
 		const auto IndexBarrier = CD3DX12_RESOURCE_BARRIER::Transition(IndexGPU.GetPointer(), StateBefore, StateAfter);
 		CommandList->ResourceBarrier(1, &IndexBarrier);
 
-		// Store views/resources on the factory
 		IndexBufferView   = IndexGPU.CreateView(IndexBufferSize, DXGI_FORMAT_R32_UINT);
 		IndexBuffer       = IndexGPU.ReleaseResource();
 		IndexBufferUpload = IndexUploadToGPU.ReleaseResource();

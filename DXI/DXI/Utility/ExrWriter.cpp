@@ -205,7 +205,6 @@ namespace DXIEXR
 			File.write(reinterpret_cast<const char*>(&Offset), sizeof(Offset));
 		}
 
-		// Scanline blocks
 		for (uint32_t Y = 0; Y < Height; ++Y)
 		{
 			const int32_t YCoordinate	= static_cast<int32_t>(Y);

@@ -63,7 +63,6 @@ public:
 	 */
 	void BindCubeFace(DXGraphicsCommandList * CommandList, const UINT Slot, const UINT FaceIdx) const;
 
-	// Getters
 	_NODISCARD FORCEINLINE const CD3DX12_VIEWPORT& GetViewPort() const noexcept
 	{
 		return ViewPort;

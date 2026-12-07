@@ -7,36 +7,32 @@
 
 TangentFramePass::TangentFramePass()
 {
-	// Shaders compilation
 	DXShaderDefines<1> ShaderDefines;
 	ShaderDefines.AddDefine({ L"TANGENT_FRAME_PASS", L"1" });
 
 	const DXIPATHS::FilePath VertexShaderPath = DXIPATHS::GetShaderDir / L"TangentFramePass" / L"vertex_shader.hlsl";
 	const DXIPATHS::FilePath PixelShaderPath = DXIPATHS::GetShaderDir / L"TangentFramePass" / L"pixel_shader.hlsl";
 
-	std::vector<LPCWSTR> arguments;
-	// String arguments
-	arguments.push_back(L"-Werror");
-	arguments.push_back(L"-Wconversion");
-	// Defines arguments
-	arguments.push_back(DXC_ARG_ALL_RESOURCES_BOUND);
+	std::vector<LPCWSTR> Arguments;
+	Arguments.push_back(L"-Werror");
+	Arguments.push_back(L"-Wconversion");
+	Arguments.push_back(DXC_ARG_ALL_RESOURCES_BOUND);
 #if DEBUG_MODE
-	arguments.push_back(DXC_ARG_SKIP_OPTIMIZATIONS);	//-Od
-	arguments.push_back(DXC_ARG_WARNINGS_ARE_ERRORS);	//-WX
-	arguments.push_back(DXC_ARG_DEBUG);					//-Zi
+	Arguments.push_back(DXC_ARG_SKIP_OPTIMIZATIONS);	//-Od
+	Arguments.push_back(DXC_ARG_WARNINGS_ARE_ERRORS);	//-WX
+	Arguments.push_back(DXC_ARG_DEBUG);					//-Zi
 #else
-	arguments.push_back(DXC_ARG_OPTIMIZATION_LEVEL3);	//
+	Arguments.push_back(DXC_ARG_OPTIMIZATION_LEVEL3);
 #endif
 
-	PSO.VertexShaderBlob	= GShaderCompiler.CompileShader(VertexShaderPath, L"main", L"vs_6_0", arguments, &ShaderDefines);
-	PSO.PixelShaderBlob		= GShaderCompiler.CompileShader(PixelShaderPath, L"main", L"ps_6_0", arguments, &ShaderDefines);
+	PSO.VertexShaderBlob	= GShaderCompiler.CompileShader(VertexShaderPath, L"main", L"vs_6_0", Arguments, &ShaderDefines);
+	PSO.PixelShaderBlob		= GShaderCompiler.CompileShader(PixelShaderPath, L"main", L"ps_6_0", Arguments, &ShaderDefines);
 }
 
 HRESULT TangentFramePass::Init(DXDevice * Device, DXGraphicsCommandList * CommandList) noexcept
 {
-	HRESULT hr = S_OK;
+	HRESULT Hr = S_OK;
 
-	// Namespaces
 	using namespace Helpers;
 
 	// Setup Root Signature | Each Add hands back the index to bind that parameter against
@@ -57,7 +53,7 @@ HRESULT TangentFramePass::Init(DXDevice * Device, DXGraphicsCommandList * Comman
 	}
 
 	// Input Layout | The same vertex buffer the base pass draws, read as per instance data.
-	// Step rate 1 hands one whole vertex to each instance, and the six vertices of an
+	// Step rate 1 hands one whole vertex to each instance, and the eighteen vertices of an
 	// instance then all see that same vertex. TEXCOORD is left out: nothing reads it, and a
 	// layout may carry fewer elements than the buffer holds.
 	PSO.InputLayout =
@@ -91,7 +87,6 @@ HRESULT TangentFramePass::Init(DXDevice * Device, DXGraphicsCommandList * Comman
 	PSO.RenderTargetFormats.push_back(DXISwapChain::GetFormat());
 	PSO.SampleDesc							= SAMPLER_HELPER::CreateSampler(1, 0);
 
-	// Setup PSO
 	PSO.SetupPSO(Device);
 
 	// Same thing with the depth test off, for seeing the frame through geometry. Everything
@@ -100,8 +95,7 @@ HRESULT TangentFramePass::Init(DXDevice * Device, DXGraphicsCommandList * Comman
 	OnTopPSO.DepthStencilState.DepthEnable	= FALSE;
 	OnTopPSO.SetupPSO(Device);
 
-	// Return
-	return hr;
+	return Hr;
 }
 
 void TangentFramePass::RenderPrimitive(DXGraphicsCommandList * const CommandList, const Primitive& Primitive) noexcept

@@ -7,7 +7,6 @@
 
 LightPass::LightPass()
 {
-	// Shaders compilation
 	DXShaderDefines<2> ShaderDefines;
 	ShaderDefines.AddDefine({ L"LIGHT_PASS", L"1" });
 
@@ -17,34 +16,30 @@ LightPass::LightPass()
 	const DXIPATHS::FilePath VertexShaderPath = DXIPATHS::GetShaderDir / L"LightPass" / L"vertex_shader.hlsl";
 	const DXIPATHS::FilePath PixelShaderPath = DXIPATHS::GetShaderDir / L"LightPass" / L"pixel_shader.hlsl";
 
-	std::vector<LPCWSTR> arguments;
-	// String arguments
+	std::vector<LPCWSTR> Arguments;
 	//arguments.push_back(L"-enable-16bit-types");
 	//arguments.push_back(L"Qstrip_reflect");
-	arguments.push_back(L"-Werror");
-	arguments.push_back(L"-Wconversion");
-	// Defines arguments
-	arguments.push_back(DXC_ARG_ALL_RESOURCES_BOUND);
+	Arguments.push_back(L"-Werror");
+	Arguments.push_back(L"-Wconversion");
+	Arguments.push_back(DXC_ARG_ALL_RESOURCES_BOUND);
 #if DEBUG_MODE
-	arguments.push_back(DXC_ARG_SKIP_OPTIMIZATIONS);	//-Od
-	arguments.push_back(DXC_ARG_WARNINGS_ARE_ERRORS);	//-WX
-	arguments.push_back(DXC_ARG_DEBUG);					//-Zi
+	Arguments.push_back(DXC_ARG_SKIP_OPTIMIZATIONS);	//-Od
+	Arguments.push_back(DXC_ARG_WARNINGS_ARE_ERRORS);	//-WX
+	Arguments.push_back(DXC_ARG_DEBUG);					//-Zi
 #else
-	arguments.push_back(DXC_ARG_OPTIMIZATION_LEVEL3);	//
+	Arguments.push_back(DXC_ARG_OPTIMIZATION_LEVEL3);
 #endif
 
-	PSO.VertexShaderBlob = GShaderCompiler.CompileShader(VertexShaderPath, L"main", L"vs_6_0", arguments, &ShaderDefines);
-	PSO.PixelShaderBlob = GShaderCompiler.CompileShader(PixelShaderPath, L"main", L"ps_6_0", arguments, &ShaderDefines);
+	PSO.VertexShaderBlob = GShaderCompiler.CompileShader(VertexShaderPath, L"main", L"vs_6_0", Arguments, &ShaderDefines);
+	PSO.PixelShaderBlob = GShaderCompiler.CompileShader(PixelShaderPath, L"main", L"ps_6_0", Arguments, &ShaderDefines);
 }
 
 HRESULT LightPass::Init(DXDevice * Device, DXGraphicsCommandList * CommandList) noexcept
 {
-	HRESULT hr = S_OK;
+	HRESULT Hr = S_OK;
 
-	// Namespaces
 	using namespace Helpers;
 
-	//CONSTANTS
 	const DXGI_FORMAT						BACK_BUFFER_FORMAT	= DXGI_FORMAT::DXGI_FORMAT_R8G8B8A8_UNORM;	//has to match the swap chain
 
 	// Setup Root Signature | Each Add hands back the index to bind that parameter against
@@ -83,16 +78,14 @@ HRESULT LightPass::Init(DXDevice * Device, DXGraphicsCommandList * CommandList) 
 	PSO.RenderTargetFormats.push_back(BACK_BUFFER_FORMAT);
 	PSO.SampleDesc						= SAMPLER_HELPER::CreateSampler(1, 0);
 
-	// Setup PSO
 	PSO.SetupPSO(Device);
 
-	// Return
-	return hr;
+	return Hr;
 }
 
 void LightPass::RenderPrimitive(DXGraphicsCommandList * const CommandList, const Primitive& Primitive) noexcept
 {
-	// Nothing to do per primitive, the whole screen is shaded at once by RenderFullscreen()
+	// Nothing to do per primitive, the whole screen is shaded at once by RenderFullScreen()
 	DXASSERT(false, "LightPass is a fullscreen pass, call RenderFullscreen instead");
 }
 

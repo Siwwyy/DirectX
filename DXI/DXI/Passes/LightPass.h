@@ -15,14 +15,13 @@ class LightPass : public PassBase
 
 public:
 
-	// Ctors & DCtor
 	LightPass();
 	~LightPass() = default;
 	
 	HRESULT Init(DXDevice* Device, DXGraphicsCommandList* CommandList) noexcept override; 
 
 	/**
-	 * Render | LightPass is fullscreen, there is no per primitive work, use RenderFullscreen instead
+	 * Render | LightPass is fullscreen, there is no per primitive work, use RenderFullScreen instead
 	 */
 	void RenderPrimitive(DXGraphicsCommandList * const CommandList, const Primitive& Primitive) noexcept override;
 
@@ -49,7 +48,7 @@ public:
 		return GBufferTargetCount + GBUFFER_DEPTH_SRV_COUNT + ShadowAtlas::GetSrvCount() + SKY_SRV_COUNT;
 	}
 
-	// Root parameter indices, the caller binds them before RenderFullscreen. Assigned by
+	// Root parameter indices, the caller binds them before RenderFullScreen. Assigned by
 	// the builder in Init rather than written out here, so they cannot disagree with the
 	// order the root signature was actually assembled in.
 	UINT GBufferTableIdx	= 0;	// Descriptor table covering the G-buffer, shadow atlas and sky cubes

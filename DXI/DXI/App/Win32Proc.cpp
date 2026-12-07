@@ -13,37 +13,30 @@ bool Win32Proc::bIsLeftDown		= false;
 
 int Win32Proc::Run(HINSTANCE hInstance, int nCmdShow, CurrentApp * DX12App)
 {
-	// Parse Command line arguments
-	//TODO Parsing command line arguments
-
-	//Constants
-	const std::wstring	windowTitleStr	= DX12App->GetWindowName();
+	const std::wstring	WindowTitleStr	= DX12App->GetWindowName();
 	const LONG          MaxWidth		= DX12App->GetWindowWidth();
 	const LONG          MaxHeight		= DX12App->GetWindowHeight();
 
-	// Initialization of window class
-	WNDCLASSEX windowClass{};
-	windowClass.cbSize = sizeof(WNDCLASSEX);
-	windowClass.style = CS_HREDRAW | CS_VREDRAW;
-	windowClass.lpfnWndProc = WindowProc; //pointer to WindowProcess function which returns LRESULT
-	windowClass.hInstance = hInstance;
-	windowClass.hCursor = LoadCursor(nullptr, IDC_ARROW);
-	windowClass.lpszClassName = L"D3D12SampleClass";
-	RegisterClassEx(&windowClass); //WNDCLASSEX registration
+	WNDCLASSEX WindowClass{};
+	WindowClass.cbSize = sizeof(WNDCLASSEX);
+	WindowClass.style = CS_HREDRAW | CS_VREDRAW;
+	WindowClass.lpfnWndProc = WindowProc;
+	WindowClass.hInstance = hInstance;
+	WindowClass.hCursor = LoadCursor(nullptr, IDC_ARROW);
+	WindowClass.lpszClassName = L"D3D12SampleClass";
+	RegisterClassEx(&WindowClass);
 
-	// Create Window Rect
-	RECT windowRect = { 0, 0, MaxWidth, MaxHeight };
-	AdjustWindowRect(&windowRect, WS_OVERLAPPEDWINDOW, FALSE);
+	RECT WindowRect = { 0, 0, MaxWidth, MaxHeight };
+	AdjustWindowRect(&WindowRect, WS_OVERLAPPEDWINDOW, FALSE);
 
-	// Create the window and store a handle to it.
 	hwnd = CreateWindow(
-		windowClass.lpszClassName,
-		windowTitleStr.c_str(),
+		WindowClass.lpszClassName,
+		WindowTitleStr.c_str(),
 		WS_OVERLAPPEDWINDOW,
 		CW_USEDEFAULT,
 		CW_USEDEFAULT,
-		windowRect.right - windowRect.left,
-		windowRect.bottom - windowRect.top,
+		WindowRect.right - WindowRect.left,
+		WindowRect.bottom - WindowRect.top,
 		nullptr,        // We have no parent window.
 		nullptr,        // We aren't using menus.
 		hInstance,
@@ -53,52 +46,48 @@ int Win32Proc::Run(HINSTANCE hInstance, int nCmdShow, CurrentApp * DX12App)
 	// anything. The same call is what a host with a window of its own makes.
 	DX12App->SetWindowHandle(hwnd);
 
-	//TODO Add initialization of DX12 environment
 	DX12App->Initialize();
 
 	ShowWindow(hwnd, nCmdShow);
 
-	// Main sample loop.
-	MSG msg = {};
-	while (msg.message != WM_QUIT)
+	MSG Msg = {};
+	while (Msg.message != WM_QUIT)
 	{
-		// Process any messages in the queue.
-		if (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE))
+		if (PeekMessage(&Msg, NULL, 0, 0, PM_REMOVE))
 		{
-			TranslateMessage(&msg);
-			DispatchMessage(&msg);
+			TranslateMessage(&Msg);
+			DispatchMessage(&Msg);
 		}
 	}
 
-	//TODO Destroy DX12 environment here
 	DX12App->Destroy();
 
 	// Return this part of the WM_QUIT message to Windows.
-	return static_cast<char>(msg.wParam);
+	return static_cast<char>(Msg.wParam);
 }
 
-LRESULT Win32Proc::WindowProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
+LRESULT Win32Proc::WindowProc(HWND hWnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {
 	CurrentApp* DX12App = reinterpret_cast<CurrentApp*>(GetWindowLongPtr(hWnd, GWLP_USERDATA));
 	//DXASSERT(DX12App == nullptr, "Can not retrieve app pointer");
 
 	// The debug UI gets first look at every message. When it takes one, the camera must
 	// not act on it too, otherwise dragging a slider would also spin the view.
-	const bool bUIHandled = DebugUI::HandleWindowMessage(hWnd, message, wParam, lParam);
+	const bool bUIHandled = DebugUI::HandleWindowMessage(hWnd, Message, wParam, lParam);
 
 	// A drag that began in the view stays the view's until the button is released. The UI has
 	// seen the message either way, but it must not keep the end of the drag from the gizmo: a
 	// release over the panel would otherwise leave the object stuck to the cursor.
 	if (bIsLeftDown && DX12App)
 	{
-		if (message == WM_MOUSEMOVE)
+		if (Message == WM_MOUSEMOVE)
 		{
 			LastMousePos = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
 			DX12App->OnCursorMove(LastMousePos.x, LastMousePos.y);
 			return 0;
 		}
 
-		if (message == WM_LBUTTONUP)
+		if (Message == WM_LBUTTONUP)
 		{
 			bIsLeftDown = false;
 			ReleaseCapture();
@@ -114,18 +103,17 @@ LRESULT Win32Proc::WindowProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPa
 
 	// create an instance of timer
 	//Helpers::Timer timer;
-	switch (message)
+	switch (Message)
 	{
 	case WM_CREATE:
 	{
-		// Save the D3D12App* passed in to CreateWindow.
+		// Save the CurrentApp* passed in to CreateWindow.
 		const auto pCreateStruct = reinterpret_cast<LPCREATESTRUCT>(lParam);
 		SetWindowLongPtr(hWnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(pCreateStruct->lpCreateParams));
 	}
 	return 0;
 
 
-	// WM_KEYDOWN
 	case WM_KEYDOWN:
 	{
 		// Typing into a widget should not also drive the camera
@@ -136,7 +124,6 @@ LRESULT Win32Proc::WindowProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPa
 	}
 	return 0;
 
-	//WM KEYUP
 	case WM_KEYUP:
 	{
 		DX12App->OnKeyUp(static_cast<UINT8>(wParam));
@@ -230,6 +217,5 @@ LRESULT Win32Proc::WindowProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPa
 
 	default:;
 	}
-	// Handle any messages.
-	return DefWindowProc(hWnd, message, wParam, lParam);
+	return DefWindowProc(hWnd, Message, wParam, lParam);
 }

@@ -18,7 +18,7 @@ Model::Model(std::wstring Name, LoadedMesh Mesh)
 
 HRESULT Model::Init(DXDevice * Device, DXGraphicsCommandList * CommandList)
 {
-	HRESULT hr = Primitive::Init(Device, CommandList);
+	HRESULT Hr = Primitive::Init(Device, CommandList);
 
 	DXASSERT(!MeshPath.empty() || !PreloadedMesh.Vertices.empty(), "Model needs either a mesh path or geometry before it can be initialized");
 
@@ -33,5 +33,5 @@ HRESULT Model::Init(DXDevice * Device, DXGraphicsCommandList * CommandList)
 	VertexFactory.Init(Device, CommandList,
 		VertexInitData<TypeOfVertex>::CreateVertexInitData(std::move(Mesh.Vertices), std::move(Mesh.Indices)));
 
-	return hr;
+	return Hr;
 }

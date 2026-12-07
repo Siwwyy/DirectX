@@ -13,7 +13,6 @@ ObjectMatrices::ObjectMatrices()
     SetTransform();
 }
 
-// ObjectMatrices Matrices
 ObjectMatrices::ObjectMatrices(const DirectX::XMFLOAT3  InitRot,
                             const DirectX::XMFLOAT3     InitPosition,
                             const DirectX::XMFLOAT3     InitScale)
@@ -61,7 +60,6 @@ void ObjectMatrices::SetAbsoluteTransform(const XMFLOAT3 Position,
     const XMFLOAT3 RotationDegrees,
     const XMFLOAT3 Scale) noexcept
 {
-    // Store
     this->ScaleVec      = XMFLOAT4(Scale.x, Scale.y, Scale.z, 1.f);
     this->RotVec        = XMFLOAT4(RotationDegrees.x, RotationDegrees.y, RotationDegrees.z, 1.f);
     this->PositionVec   = XMFLOAT4(Position.x, Position.y, Position.z, 1.f);

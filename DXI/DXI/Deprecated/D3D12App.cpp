@@ -641,11 +641,11 @@ void D3D12App::Update(float DeltaTime)
 	if (CurrentFrameIdx % 509)
 	{
 		// Update window text with FPS value.
-		wchar_t fps[64];
-		swprintf_s(fps, L"%ufps", StepTimer.GetFramesPerSecond());
+		wchar_t Fps[64];
+		swprintf_s(Fps, L"%ufps", StepTimer.GetFramesPerSecond());
 		//SetCustomWindowText(fps);
 		std::wstring WindowText		= L"My Window | FPS: ";
-		std::wstring WindowText2	= fps;
+		std::wstring WindowText2	= Fps;
 		SetWindowText(Win32Proc::GetHwnd(), (WindowText + WindowText2).c_str());
 	}
 
@@ -737,14 +737,14 @@ void D3D12App::Destroy()
 #endif // DEBUG_MODE
 }
 
-void D3D12App::OnKeyDown(UINT8 key)
+void D3D12App::OnKeyDown(UINT8 Key)
 {
-	Camera.OnKeyDown(key);
+	Camera.OnKeyDown(Key);
 }
 
-void D3D12App::OnKeyUp(UINT8 key)
+void D3D12App::OnKeyUp(UINT8 Key)
 {
-	Camera.OnKeyUp(key);
+	Camera.OnKeyUp(Key);
 }
 
 void D3D12App::OnMouseMove(int DeltaX, int DeltaY)
@@ -865,26 +865,26 @@ void D3D12App::InitalizeShaders()
 {
 	// Shaders defines
 	DXShaderDefines<1> ShaderDefines;
-	ShaderDefines.AddDefine({ L"USE_uv", L"1" });
+	ShaderDefines.AddDefine({ L"USE_UV", L"1" });
 
 	// Shader paths
 	const DXIPATHS::FilePath VertexShaderPath	= DXIPATHS::GetShaderDir / L"vertex_shader.hlsl";
 	const DXIPATHS::FilePath PixelShaderPath	= DXIPATHS::GetShaderDir / L"pixel_shader.hlsl";
 
-	std::vector<LPCWSTR> arguments;
+	std::vector<LPCWSTR> Arguments;
 	// String arguments
 	//arguments.push_back(L"-enable-16bit-types");
 	//arguments.push_back(L"Qstrip_reflect");
-	arguments.push_back(L"-Werror");
-	arguments.push_back(L"-Wconversion");
+	Arguments.push_back(L"-Werror");
+	Arguments.push_back(L"-Wconversion");
 	// Defines arguments
-	arguments.push_back(DXC_ARG_ALL_RESOURCES_BOUND);
+	Arguments.push_back(DXC_ARG_ALL_RESOURCES_BOUND);
 #if DEBUG_MODE
-	arguments.push_back(DXC_ARG_SKIP_OPTIMIZATIONS);	//-Od
-	arguments.push_back(DXC_ARG_WARNINGS_ARE_ERRORS);	//-WX
-	arguments.push_back(DXC_ARG_DEBUG);					//-Zi
+	Arguments.push_back(DXC_ARG_SKIP_OPTIMIZATIONS);	//-Od
+	Arguments.push_back(DXC_ARG_WARNINGS_ARE_ERRORS);	//-WX
+	Arguments.push_back(DXC_ARG_DEBUG);					//-Zi
 #else
-	arguments.push_back(DXC_ARG_OPTIMIZATION_LEVEL3);	//
+	Arguments.push_back(DXC_ARG_OPTIMIZATION_LEVEL3);	//
 #endif
 
 	// We can define shader defines with -D
@@ -896,8 +896,8 @@ void D3D12App::InitalizeShaders()
 	//	arguments.push_back(define.Value);
 	//}
 
-	VertexShader	= GShaderCompiler.CompileShader(VertexShaderPath, L"main", L"vs_6_0", arguments, &ShaderDefines);
-	PixelShader		= GShaderCompiler.CompileShader(PixelShaderPath, L"main", L"ps_6_0", arguments, &ShaderDefines);
+	VertexShader	= GShaderCompiler.CompileShader(VertexShaderPath, L"main", L"vs_6_0", Arguments, &ShaderDefines);
+	PixelShader		= GShaderCompiler.CompileShader(PixelShaderPath, L"main", L"ps_6_0", Arguments, &ShaderDefines);
 }
 
 void D3D12App::InitializePSO()
@@ -907,7 +907,7 @@ void D3D12App::InitializePSO()
 	D3D12_INPUT_ELEMENT_DESC InputElementDesc[] =
 	{
 		{ "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-		{ "uv", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 16, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+		{ "UV", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 16, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 		{ "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 24, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
 	};
 

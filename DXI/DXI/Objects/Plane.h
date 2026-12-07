@@ -15,9 +15,6 @@ public:
 	Plane(std::wstring Name);
 	~Plane() = default;
 
-	/**
-	 * Init
-	 */
 	HRESULT Init(DXDevice* Device, DXGraphicsCommandList * CommandList);
 
 	// Four vertices, but stated rather than left to the count: the shapes that are always shown

@@ -68,7 +68,6 @@ public:
 		return bTearingSupported;
 	}
 
-	// Getters
 	_NODISCARD FORCEINLINE DXResource* GetBackBuffer(const UINT BackBufferIdx) const
 	{
 		return BackBuffers[BackBufferIdx].Get();
@@ -97,7 +96,7 @@ private:
 	 */
 	void CreateBackBufferViews(const DXIDevice& Device);
 
-	ComPtr<IDXGISwapChain3>				SwapChain;					// the swap chain itself
+	ComPtr<IDXGISwapChain3>				SwapChain;
 	std::vector<ComPtr<DXResource>>		BackBuffers;				// one surface per back buffer
 	ComPtr<DXDescriptorHeap>			RtvHeap;					// one render target view per back buffer
 	UINT								RtvIncrementSize	= 0;	// size of a single render target descriptor on this device

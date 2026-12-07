@@ -21,12 +21,11 @@ enum class GBufferTarget : UINT
 	Normal			= GBUFFER_NORMAL,			// World space normal
 	WorldPosition	= GBUFFER_WORLD_POSITION,	// World space position, w is 1 where geometry was written and 0 for the background
 	MaterialParams	= GBUFFER_MATERIAL_PARAMS,	// r metalness, g roughness, b ambient occlusion | what drives the reflections
-	Velocity		= GBUFFER_VELOCITY,			// Screen space motion since the previous frame, in uv | what TAA and motion blur read
+	Velocity		= GBUFFER_VELOCITY,			// Screen space motion since the previous frame, in UV | what TAA and motion blur read
 
 	Count			= GBUFFER_TARGET_COUNT
 };
 
-// How many render targets the G-buffer is made of
 constexpr UINT GBufferTargetCount = static_cast<UINT>(GBufferTarget::Count);
 
 /**
@@ -94,14 +93,11 @@ public:
 
 private:
 
-	/**
-	 * CPU handle of a single render target view
-	 */
 	_NODISCARD D3D12_CPU_DESCRIPTOR_HANDLE GetRtvHandle(const GBufferTarget Target) const;
 
-	ComPtr<DXResource>			Targets[GBufferTargetCount];	// the off screen surfaces themselves
+	ComPtr<DXResource>			Targets[GBufferTargetCount];
 	ComPtr<DXDescriptorHeap>	RtvHeap;						// one render target view per target
-	UINT						RtvIncrementSize	= 0;		// size of a single render target descriptor on this device
+	UINT						RtvIncrementSize	= 0;
 
 	// State every target currently sits in, both transitions are no-ops when already there
 	D3D12_RESOURCE_STATES		CurrentState		= D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;

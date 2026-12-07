@@ -4,7 +4,6 @@
 
 #include <string>
 
-// Namespaces
 using namespace Helpers;
 
 void DXISwapChain::Init(const DXIDevice& Device, const HWND WindowHandle, const UINT Width, const UINT Height, const UINT BackBufferCount)
@@ -28,7 +27,6 @@ void DXISwapChain::Init(const DXIDevice& Device, const HWND WindowHandle, const 
 		}
 	}
 
-	// Describe and create the swap chain.
 	DXGI_SWAP_CHAIN_DESC1 SwapChainDesc		= {};
 	SwapChainDesc.BufferCount				= BackBufferCount;
 	SwapChainDesc.Width						= Width;
@@ -49,13 +47,11 @@ void DXISwapChain::Init(const DXIDevice& Device, const HWND WindowHandle, const 
 		&SwapChain1
 	));
 
-	// Convert SwapChain1 interface to SwapChain3
 	ThrowIfFailed(SwapChain1.As(&SwapChain));
 
 	// This sample does not support fullscreen transitions.
 	ThrowIfFailed(Device.GetFactory()->MakeWindowAssociation(WindowHandle, DXGI_MWA_NO_ALT_ENTER));
 
-	// Describe and create a render target view (RTV) descriptor heap.
 	constexpr auto DescriptorHeapType		= D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
 	D3D12_DESCRIPTOR_HEAP_DESC RtvHeapDesc	= {};
 	RtvHeapDesc.NumDescriptors				= BackBufferCount;
@@ -75,7 +71,6 @@ void DXISwapChain::Init(const DXIDevice& Device, const HWND WindowHandle, const 
 
 void DXISwapChain::CreateBackBufferViews(const DXIDevice& Device)
 {
-	// One render target view per back buffer
 	BackBuffers.resize(BackBufferCount);
 	CD3DX12_CPU_DESCRIPTOR_HANDLE RtvHandle(RtvHeap->GetCPUDescriptorHandleForHeapStart());
 

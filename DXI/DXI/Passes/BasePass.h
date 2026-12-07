@@ -15,9 +15,9 @@
 enum class BasePassDebugMode : UINT
 {
 	Off					= BASE_PASS_DEBUG_OFF,					// Normal rendering
-	UVDensity			= BASE_PASS_DEBUG_UV_DENSITY,			// Magnitude of both uv derivatives, texture packed per pixel
-	UVDerivativeDdx		= BASE_PASS_DEBUG_UV_DDX,				// Raw signed ddx(uv), u in red and v in green
-	UVDerivativeDdy		= BASE_PASS_DEBUG_UV_DDY,				// Raw signed ddy(uv), u in red and v in green
+	UVDensity			= BASE_PASS_DEBUG_UV_DENSITY,			// Magnitude of both UV derivatives, texture packed per pixel
+	UVDerivativeDdx		= BASE_PASS_DEBUG_UV_DDX,				// Raw signed ddx(UV), u in red and v in green
+	UVDerivativeDdy		= BASE_PASS_DEBUG_UV_DDY,				// Raw signed ddy(UV), u in red and v in green
 	MipLevel			= BASE_PASS_DEBUG_MIP_LEVEL,			// Texel density, the mip the hardware would pick from it
 	WorldDerivatives	= BASE_PASS_DEBUG_WORLD_DERIVATIVES,	// How fast the world position moves per pixel
 	NormalLength		= BASE_PASS_DEBUG_NORMAL_LENGTH,		// How far the interpolated normal drifts off unit length
@@ -32,18 +32,14 @@ class BasePass : public PassBase
 
 public:
 
-	// Ctors & DCtor
 	BasePass();
 	~BasePass() = default;
 
 	/**
-	 * Render
+	 * Initialize the pipeline state object (PSO) for the base pass
 	 */
 	HRESULT Init(DXDevice* Device, DXGraphicsCommandList* CommandList) noexcept override;
 
-	/**
-	 * Initialize the pipeline state object (PSO) for the base pass
-	 */
 	void RenderPrimitive(DXGraphicsCommandList * const CommandList, const Primitive& Primitive) noexcept override;
 	void RenderFullScreen(DXGraphicsCommandList * const CommandList) noexcept override;
 
@@ -60,7 +56,7 @@ public:
 		return bTwoSided ? GetTwoSidedPipelineState() : GetPipelineState();
 	}
 
-	// Root parameter indices, the caller binds them before Render
+	// Root parameter indices, the caller binds them before RenderPrimitive
 	// Assigned by the builder in Init rather than written out here, so they cannot
 	// disagree with the order the root signature was actually assembled in.
 	UINT PrimitiveCBVIdx	= 0;	// b0 | Per object

@@ -4,7 +4,6 @@
 
 #include <cmath>
 
-// Namespaces
 using namespace Helpers;
 
 namespace
@@ -146,7 +145,6 @@ void CubeMap::LoadRadiance(DXDevice * Device,
 
 	this->FaceResolution = FaceResolution;
 
-	// Decode the panorama off disk
 	D3D12_RESOURCE_DESC PanoramaDesc;
 	int PanoramaBytesPerRow = 0;
 	SimpleSmartPointer<BYTE> PanoramaData = nullptr;
@@ -197,7 +195,6 @@ void CubeMap::LoadRadiance(DXDevice * Device,
 		}
 	}
 
-	// Every smaller mip is a blurrier sky, which is what a rough surface reflects
 	UINT MipResolution = FaceResolution;
 	while (MipResolution > 1)
 	{
@@ -327,9 +324,9 @@ void CubeMap::Upload(DXDevice * Device,
 	constexpr auto StateBefore	= D3D12_RESOURCE_STATE_COPY_DEST;
 	constexpr auto StateAfter	= D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
 	ThrowIfFailed(Device->CreateCommittedResource(
-		&DX_HEAP_PROPERTY_DEFAULT,	// a default heap
-		D3D12_HEAP_FLAG_NONE,		// no flags
-		&CubeDesc,					// the description of the cube
+		&DX_HEAP_PROPERTY_DEFAULT,
+		D3D12_HEAP_FLAG_NONE,
+		&CubeDesc,
 		StateBefore,				// copied into first, then sampled
 		nullptr,					// used for render targets and depth/stencil buffers
 		IID_PPV_ARGS(&CubeBuffer)));
@@ -382,7 +379,7 @@ void CubeMap::CreateShaderResourceView(DXDevice * Device, const D3D12_CPU_DESCRI
 	DXASSERT(Device, "Device can not be null for creating the cube map view");
 	DXASSERT(IsValid(), "Cube map must be loaded before creating its view");
 
-	// TextureCube is what makes the shader index it with a direction instead of a uv
+	// TextureCube is what makes the shader index it with a direction instead of a UV
 	D3D12_SHADER_RESOURCE_VIEW_DESC SrvDesc = {};
 	SrvDesc.Shader4ComponentMapping		= D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
 	SrvDesc.Format						= GetFormat();

@@ -7,36 +7,32 @@
 
 AxisGizmoPass::AxisGizmoPass()
 {
-	// Shaders compilation
 	DXShaderDefines<1> ShaderDefines;
 	ShaderDefines.AddDefine({ L"AXIS_GIZMO_PASS", L"1" });
 
 	const DXIPATHS::FilePath VertexShaderPath = DXIPATHS::GetShaderDir / L"AxisGizmoPass" / L"vertex_shader.hlsl";
 	const DXIPATHS::FilePath PixelShaderPath = DXIPATHS::GetShaderDir / L"AxisGizmoPass" / L"pixel_shader.hlsl";
 
-	std::vector<LPCWSTR> arguments;
-	// String arguments
-	arguments.push_back(L"-Werror");
-	arguments.push_back(L"-Wconversion");
-	// Defines arguments
-	arguments.push_back(DXC_ARG_ALL_RESOURCES_BOUND);
+	std::vector<LPCWSTR> Arguments;
+	Arguments.push_back(L"-Werror");
+	Arguments.push_back(L"-Wconversion");
+	Arguments.push_back(DXC_ARG_ALL_RESOURCES_BOUND);
 #if DEBUG_MODE
-	arguments.push_back(DXC_ARG_SKIP_OPTIMIZATIONS);	//-Od
-	arguments.push_back(DXC_ARG_WARNINGS_ARE_ERRORS);	//-WX
-	arguments.push_back(DXC_ARG_DEBUG);					//-Zi
+	Arguments.push_back(DXC_ARG_SKIP_OPTIMIZATIONS);	//-Od
+	Arguments.push_back(DXC_ARG_WARNINGS_ARE_ERRORS);	//-WX
+	Arguments.push_back(DXC_ARG_DEBUG);					//-Zi
 #else
-	arguments.push_back(DXC_ARG_OPTIMIZATION_LEVEL3);	//
+	Arguments.push_back(DXC_ARG_OPTIMIZATION_LEVEL3);
 #endif
 
-	PSO.VertexShaderBlob	= GShaderCompiler.CompileShader(VertexShaderPath, L"main", L"vs_6_0", arguments, &ShaderDefines);
-	PSO.PixelShaderBlob		= GShaderCompiler.CompileShader(PixelShaderPath, L"main", L"ps_6_0", arguments, &ShaderDefines);
+	PSO.VertexShaderBlob	= GShaderCompiler.CompileShader(VertexShaderPath, L"main", L"vs_6_0", Arguments, &ShaderDefines);
+	PSO.PixelShaderBlob		= GShaderCompiler.CompileShader(PixelShaderPath, L"main", L"ps_6_0", Arguments, &ShaderDefines);
 }
 
 HRESULT AxisGizmoPass::Init(DXDevice * Device, DXGraphicsCommandList * CommandList) noexcept
 {
-	HRESULT hr = S_OK;
+	HRESULT Hr = S_OK;
 
-	// Namespaces
 	using namespace Helpers;
 
 	// Setup Root Signature | Each Add hands back the index to bind that parameter against
@@ -77,7 +73,6 @@ HRESULT AxisGizmoPass::Init(DXDevice * Device, DXGraphicsCommandList * CommandLi
 	PSO.RenderTargetFormats.push_back(DXISwapChain::GetFormat());
 	PSO.SampleDesc							= SAMPLER_HELPER::CreateSampler(1, 0);
 
-	// Setup PSO
 	PSO.SetupPSO(Device);
 
 	// Same thing with the depth test off. Everything else stays, including the depth format,
@@ -86,8 +81,7 @@ HRESULT AxisGizmoPass::Init(DXDevice * Device, DXGraphicsCommandList * CommandLi
 	OnTopPSO.DepthStencilState.DepthEnable	= FALSE;
 	OnTopPSO.SetupPSO(Device);
 
-	// Return
-	return hr;
+	return Hr;
 }
 
 void AxisGizmoPass::RenderPrimitive(DXGraphicsCommandList * const CommandList, const Primitive& Primitive) noexcept

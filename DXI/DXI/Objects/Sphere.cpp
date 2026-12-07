@@ -142,7 +142,7 @@ UINT Sphere::GetTriangleCountFor(const UINT Density) noexcept
 
 HRESULT Sphere::Init(DXDevice * Device, DXGraphicsCommandList * CommandList)
 {
-	HRESULT hr = Primitive::Init(Device, CommandList);
+	HRESULT Hr = Primitive::Init(Device, CommandList);
 
 	const UINT Stacks		= ClampDensity(Density);
 	const UINT Slices		= Stacks * 2;
@@ -155,11 +155,11 @@ HRESULT Sphere::Init(DXDevice * Device, DXGraphicsCommandList * CommandList)
 		VertexFactory.Init(Device, CommandList,
 			VertexInitData<TypeOfVertex>::CreateVertexInitData(MinDensityVertices, MinDensityIndices, _countof(MinDensityIndices)));
 
-		return hr;
+		return Hr;
 	}
 
-	// One extra column so the seam carries both u of 0 and u of 1. Sharing that column
-	// would make the last quad run its u backwards from 1 to 0, and the tangent solve
+	// One extra column so the seam carries both U of 0 and U of 1. Sharing that column
+	// would make the last quad run its U backwards from 1 to 0, and the tangent solve
 	// would come out mirrored along the seam.
 	const UINT ColumnCount	= Slices + 1;
 
@@ -170,7 +170,7 @@ HRESULT Sphere::Init(DXDevice * Device, DXGraphicsCommandList * CommandList)
 
 	for (UINT StackIdx = 0; StackIdx <= Stacks; ++StackIdx)
 	{
-		// Phi runs from the +Y pole to the -Y pole, so v of 0 is the top
+		// Phi runs from the +Y pole to the -Y pole, so V of 0 is the top
 		const float V		= static_cast<float>(StackIdx) / static_cast<float>(Stacks);
 		const float Phi		= V * XM_PI;
 		const float Height	= cosf(Phi) * SPHERE_RADIUS;
@@ -262,5 +262,5 @@ HRESULT Sphere::Init(DXDevice * Device, DXGraphicsCommandList * CommandList)
 	VertexFactory.Init(Device, CommandList,
 		VertexInitData<TypeOfVertex>::CreateVertexInitData(std::move(Vertices), std::move(Indices)));
 
-	return hr;
+	return Hr;
 }

@@ -31,19 +31,19 @@ bool GetDerivativeDebugColor(float2 UV, float3 WorldPosition, float3 Normal, flo
     DebugColor = float3(0.0, 0.0, 0.0);
 
     // ddx is the change across the quad horizontally, ddy vertically
-    float2 UvDdx = ddx(UV);
-    float2 UvDdy = ddy(UV);
+    float2 UVDdx = ddx(UV);
+    float2 UVDdy = ddy(UV);
 
     switch (DebugMode)
     {
     case BASE_PASS_DEBUG_UV_DENSITY:
     {
-        // Red is how far the uv travels across one pixel horizontally, green vertically.
+        // Red is how far the UV travels across one pixel horizontally, green vertically.
         // Both channels measure the same thing along the two screen axes, so the colour
         // reads directly: bright means a lot of texture packed into few pixels, and a
         // strong red or green tint means it is stretched more along that axis.
         // These are the same two lengths the mip view below takes the larger of.
-        DebugColor = saturate(float3(length(UvDdx), length(UvDdy), 0.0) * DEBUG_UV_SCALE);
+        DebugColor = saturate(float3(length(UVDdx), length(UVDdy), 0.0) * DEBUG_UV_SCALE);
         return true;
     }
 
@@ -53,25 +53,25 @@ bool GetDerivativeDebugColor(float2 UV, float3 WorldPosition, float3 Normal, flo
         // and since both can be negative the whole thing is biased so mid grey is zero,
         // brighter is positive and darker is negative. ddy gets its own view below,
         // because four numbers do not fit in three channels.
-        DebugColor = saturate(float3(UvDdx * DEBUG_UV_SCALE, 0.0) + DEBUG_SIGNED_BIAS);
+        DebugColor = saturate(float3(UVDdx * DEBUG_UV_SCALE, 0.0) + DEBUG_SIGNED_BIAS);
         return true;
     }
 
     case BASE_PASS_DEBUG_UV_DDY:
     {
-        DebugColor = saturate(float3(UvDdy * DEBUG_UV_SCALE, 0.0) + DEBUG_SIGNED_BIAS);
+        DebugColor = saturate(float3(UVDdy * DEBUG_UV_SCALE, 0.0) + DEBUG_SIGNED_BIAS);
         return true;
     }
 
     case BASE_PASS_DEBUG_MIP_LEVEL:
     {
-        // Same math the sampler runs. Scale the uv derivatives up to texels, take the
+        // Same math the sampler runs. Scale the UV derivatives up to texels, take the
         // longer of the two axes, and the log2 of it is the mip that matches that density.
         uint TextureWidth, TextureHeight;
         MaterialDiffuse.GetDimensions(TextureWidth, TextureHeight);
 
-        float2 TexelsX  = UvDdx * float2(TextureWidth, TextureHeight);
-        float2 TexelsY  = UvDdy * float2(TextureWidth, TextureHeight);
+        float2 TexelsX  = UVDdx * float2(TextureWidth, TextureHeight);
+        float2 TexelsY  = UVDdy * float2(TextureWidth, TextureHeight);
         float  MaxSqr   = max(dot(TexelsX, TexelsX), dot(TexelsY, TexelsY));
 
         // 0.5 * log2 of the squared length is log2 of the length
@@ -105,7 +105,7 @@ bool GetDerivativeDebugColor(float2 UV, float3 WorldPosition, float3 Normal, flo
 
     case BASE_PASS_DEBUG_VELOCITY:
     {
-        // What the velocity target holds, scaled up to be visible. A uv step is a fraction
+        // What the velocity target holds, scaled up to be visible. A UV step is a fraction
         // of the screen, so a fast pan is still only a few hundredths and would otherwise
         // read as black.
         //
@@ -152,7 +152,7 @@ GBufferOutput main(PSInput Input, bool bIsFrontFace : SV_IsFrontFace)
 
         // The bitangent comes in from the vertex rather than out of a cross product. Only
         // its normal component is removed, so whatever angle it makes with the tangent
-        // survives. That angle is the reason for storing it: on sheared uvs the two axes
+        // survives. That angle is the reason for storing it: on sheared UVs the two axes
         // are not perpendicular, and squaring them up would put the error back.
         float3 Bitangent    = normalize(VertexBitangent - Normal * dot(Normal, VertexBitangent));
 
@@ -182,12 +182,12 @@ GBufferOutput main(PSInput Input, bool bIsFrontFace : SV_IsFrontFace)
 
     Output.MaterialParams   = float4(Metalness, Roughness, AmbientOcclusion, 1.0);
 
-    // Where this pixel was on the previous frame, as a step in uv.
+    // Where this pixel was on the previous frame, as a step in UV.
     //
     // Both clip positions are divided by their own w, which is the whole reason they are
     // carried separately rather than reconstructed: the perspective divide is what turns a
     // rotation of the camera into the right amount of screen motion at every depth. The
-    // y flip is the usual one, clip space counts up and uv counts down.
+    // y flip is the usual one, clip space counts up and UV counts down.
     //
     // Interpolating the clip positions and dividing per pixel is not the same as
     // interpolating the divided result, and this is the order that is correct.

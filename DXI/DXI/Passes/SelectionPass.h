@@ -47,13 +47,9 @@ class SelectionPass : public PassBase
 
 public:
 
-	// Ctors & DCtor
 	SelectionPass();
 	~SelectionPass() = default;
 
-	/**
-	 * Init
-	 */
 	HRESULT Init(DXDevice* Device, DXGraphicsCommandList* CommandList) noexcept override;
 
 	/**

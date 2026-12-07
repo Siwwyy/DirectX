@@ -85,10 +85,10 @@ FrameDump::Result FrameDump::Write(const std::wstring& RootDir)
 	bPending = false;
 
 	// A new folder per dump, so one never overwrites another
-	namespace fs = std::filesystem;
-	const fs::path Folder = fs::path(RootDir) / MakeTimestamp();
+	namespace Fs = std::filesystem;
+	const Fs::path Folder = Fs::path(RootDir) / MakeTimestamp();
 	std::error_code FolderError;
-	fs::create_directories(Folder, FolderError);
+	Fs::create_directories(Folder, FolderError);
 	Out.Directory = Folder.wstring();
 	if (FolderError)
 	{
@@ -151,7 +151,6 @@ FrameDump::Result FrameDump::Write(const std::wstring& RootDir)
 		Failures += L"depth.exr: readback failed\n";
 	}
 
-	// G-buffer
 	for (UINT Idx = 0; Idx < GBufferTargetCount; ++Idx)
 	{
 		const auto Target	= static_cast<GBufferTarget>(Idx);
@@ -191,7 +190,7 @@ FrameDump::Result FrameDump::Write(const std::wstring& RootDir)
 
 		case GBufferTarget::Velocity:
 			{
-				// The target holds a step in uv, 1 being the whole width or height. A step in
+				// The target holds a step in UV, 1 being the whole width or height. A step in
 				// pixels is that times the size, so a pixel that moved 5 to the right reads 5.
 				// Both axes keep the target's orientation, x to the right and y down the screen.
 				Channel X = Extract(Pixels, N, 0, "R");

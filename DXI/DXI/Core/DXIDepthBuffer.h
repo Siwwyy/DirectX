@@ -99,7 +99,7 @@ private:
 	// Value Clear() writes, 1 is the far plane of a standard depth range
 	static constexpr float DEPTH_CLEAR_VALUE = 1.0f;
 
-	ComPtr<DXResource>			DepthStencil;	// the depth target itself
+	ComPtr<DXResource>			DepthStencil;
 	ComPtr<DXDescriptorHeap>	DsvHeap;		// holds the single depth stencil view
 
 	// State the target currently sits in. Init creates it ready to render through.

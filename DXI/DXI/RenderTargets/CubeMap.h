@@ -48,7 +48,6 @@ public:
 	 */
 	void CreateShaderResourceView(DXDevice * Device, const D3D12_CPU_DESCRIPTOR_HANDLE SrvHandle) const;
 
-	// Getters
 	_NODISCARD FORCEINLINE bool IsValid() const noexcept
 	{
 		return CubeBuffer != nullptr;

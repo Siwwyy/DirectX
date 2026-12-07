@@ -3,7 +3,6 @@
 // Nothing to fall back to until the owner of the materials registers one
 Material * Primitive::DefaultMaterial = nullptr;
 
-// Ctors
 Primitive::Primitive()
     : VertexFactory({})
     , IndexBufferUpload({})
@@ -34,18 +33,16 @@ Primitive::Primitive(const XMFLOAT3 InitRot,
     , Matrices(InitRot, InitPosition, InitScale)
 { }
 
-// Functions
 HRESULT Primitive::Init(DXDevice* Device, DXGraphicsCommandList* CommandList)
 {
-    HRESULT hr = S_OK;
-    return hr;
+    HRESULT Hr = S_OK;
+    return Hr;
 }
 
 void Primitive::SetTransform(const XMFLOAT3 TranslateTransform,
     const XMFLOAT3 RotateTransform,
     const XMFLOAT3 ScaleTransform)
 {
-    // Transform
     Matrices.SetTransform(TranslateTransform, RotateTransform, ScaleTransform);
 
 #if 0

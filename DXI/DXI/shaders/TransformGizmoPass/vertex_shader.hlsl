@@ -25,7 +25,6 @@
 #define GIZMO_AXIS_LINE_THICKNESS   0.5
 #define GIZMO_AXIS_LINE_OVERSHOOT   1.15
 
-// A full turn in radians
 #define GIZMO_TWO_PI                6.28318530718
 
 float3 GetGizmoAxis(uint AxisIdx)
@@ -128,15 +127,13 @@ TransformGizmoPSInput main(TransformGizmoVSInput Input)
         return GetHidden();
     }
 
-    // Behind the camera it is trimmed or dropped, the same as the other overlays' lines. The
-    // head sits on the tip, so a tip that was trimmed has no head.
+    // The head sits on the tip, so a tip that was trimmed has no head.
     const OverlayLine Line = BuildOverlayLine(RootClip, TipClip, GizmoViewport);
     if (!Line.bVisible || (bIsHead && Line.bTipTrimmed))
     {
         return GetHidden();
     }
 
-    // The handle under the cursor or in the hand shows in the highlight colour
     const bool bHovered = AxisIdx == GizmoHoveredAxis;
     const bool bActive  = AxisIdx == GizmoActiveAxis;
     float3 Color        = GetGizmoColor(AxisIdx);

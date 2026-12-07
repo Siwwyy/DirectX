@@ -40,32 +40,32 @@ static VertexPositionUV VertexList[] =
 };
 
 
-// a quad (2 triangles)
+// two triangles per face
 static TypeOfIndice IndicesList[] =
 {
     // front face
-    0, 1, 2, // first triangle
-    0, 3, 1, // second triangle
-
-    // left face
-    4, 5, 6, // first triangle
-    4, 7, 5, // second triangle
+    0, 1, 2,
+    0, 3, 1,
 
     // right face
-    8, 9, 10, // first triangle
-    8, 11, 9, // second triangle
+    4, 5, 6,
+    4, 7, 5,
+
+    // left face
+    8, 9, 10,
+    8, 11, 9,
 
     // back face
-    12, 13, 14, // first triangle
-    12, 15, 13, // second triangle
+    12, 13, 14,
+    12, 15, 13,
 
     // top face
-    16, 17, 18, // first triangle
-    16, 19, 17, // second triangle
+    16, 17, 18,
+    16, 19, 17,
 
     // bottom face
-    20, 21, 22, // first triangle
-    20, 23, 21, // second triangle
+    20, 21, 22,
+    20, 23, 21,
 };
 
 using TypeOfVertex = VertexPositionUVNormalTangentBitangent;
@@ -73,7 +73,6 @@ static const auto TexNormalVertexList   = ComputeFaceNormalTangent<VertexPositio
 static constexpr UINT VertexBufferSize  = sizeof(TexNormalVertexList);
 static constexpr UINT IndexBufferSize   = sizeof(IndicesList);
 static constexpr UINT CubeNumIndices    = IndexBufferSize / sizeof(TypeOfIndice);
-// Ctors
 Cube::Cube()
     : Primitive()
 { }
@@ -82,18 +81,14 @@ Cube::Cube(std::wstring Name)
     : Primitive(Name)
 { }
 
-// Functions
 HRESULT Cube::Init(DXDevice * Device, DXGraphicsCommandList* CommandList)
 {
     using Helpers::ThrowIfFailed;
-    HRESULT hr = Primitive::Init(Device, CommandList);
+    HRESULT Hr = Primitive::Init(Device, CommandList);
 
-    // Set neccessary values
     SetNumIndices(CubeNumIndices);
 
-    // Init vertex factory
     VertexFactory.Init(Device, CommandList, VertexInitData<TypeOfVertex>::CreateVertexInitData(TexNormalVertexList, IndicesList, CubeNumIndices));
 
-    // Return
-    return hr;
+    return Hr;
 }

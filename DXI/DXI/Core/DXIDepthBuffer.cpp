@@ -2,7 +2,6 @@
 
 #include "DXIDepthBuffer.h"
 
-// Namespaces
 using namespace Helpers;
 
 void DXIDepthBuffer::Init(const DXIDevice& Device, const UINT Width, const UINT Height)
@@ -10,7 +9,6 @@ void DXIDepthBuffer::Init(const DXIDevice& Device, const UINT Width, const UINT 
 	DXASSERT(Device.IsValid(), "Device must be initialized before the depth buffer");
 	DXASSERT(Width > 0 && Height > 0, "Depth buffer needs a non empty size");
 
-	// create a depth stencil descriptor heap so we can get a pointer to the depth stencil buffer
 	D3D12_DESCRIPTOR_HEAP_DESC DsvHeapDesc	= {};
 	DsvHeapDesc.NumDescriptors				= 1;
 	DsvHeapDesc.Type						= D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
@@ -48,7 +46,6 @@ void DXIDepthBuffer::Init(const DXIDevice& Device, const UINT Width, const UINT 
 		IID_PPV_ARGS(&DepthStencil)));
 	NAME_D3D12_OBJECT(DepthStencil, L"Depth Stencil Buffer");
 
-	// create a depth stencil view
 	D3D12_DEPTH_STENCIL_VIEW_DESC DepthStencilViewDesc	= {};
 	DepthStencilViewDesc.Format							= GetFormat();
 	DepthStencilViewDesc.ViewDimension					= D3D12_DSV_DIMENSION_TEXTURE2D;

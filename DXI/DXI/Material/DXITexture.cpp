@@ -195,7 +195,6 @@ std::vector<std::vector<BYTE>> GenerateMipChain(const BYTE * Source, const UINT 
 }
 
 
-// Functions
 int LoadImageDataFromFile(SimpleSmartPointer<BYTE>& ImageData, D3D12_RESOURCE_DESC& ResourceDescription, LPCWSTR Filename, int& BytesPerRow)
 {
 	// we only need one instance of the imaging factory to create decoders and frames
@@ -210,10 +209,8 @@ int LoadImageDataFromFile(SimpleSmartPointer<BYTE>& ImageData, D3D12_RESOURCE_DE
 
 	if (WicFactory == nullptr)
 	{
-		// Initialize the COM library
 		CoInitialize(nullptr);
 
-		// create the WIC factory
 		Helpers::ThrowIfFailed(CoCreateInstance(
 			CLSID_WICImagingFactory,
 			NULL,
@@ -221,7 +218,6 @@ int LoadImageDataFromFile(SimpleSmartPointer<BYTE>& ImageData, D3D12_RESOURCE_DE
 			IID_PPV_ARGS(&WicFactory)));
 	}
 
-	// load a decoder for the image
 	Helpers::ThrowIfFailed(WicFactory->CreateDecoderFromFilename(
 		Filename,                        // Image we want to load in
 		NULL,                            // This is a vendor ID, we do not prefer a specific one so set to null
@@ -233,11 +229,9 @@ int LoadImageDataFromFile(SimpleSmartPointer<BYTE>& ImageData, D3D12_RESOURCE_DE
 	// get image from decoder (this will decode the "frame")
 	Helpers::ThrowIfFailed(WicDecoder->GetFrame(0, &WicFrame));
 
-	// get wic pixel format of image
-	WICPixelFormatGUID pixelFormat;
-	Helpers::ThrowIfFailed(WicFrame->GetPixelFormat(&pixelFormat));
+	WICPixelFormatGUID PixelFormat;
+	Helpers::ThrowIfFailed(WicFrame->GetPixelFormat(&PixelFormat));
 
-	// get size of image
 	UINT TextureWidth = 0;
 	UINT TextureHeight = 0;
 	Helpers::ThrowIfFailed(WicFrame->GetSize(&TextureWidth, &TextureHeight));
@@ -245,27 +239,24 @@ int LoadImageDataFromFile(SimpleSmartPointer<BYTE>& ImageData, D3D12_RESOURCE_DE
 	// we are not handling sRGB types in this tutorial, so if you need that support, you'll have to figure
 	// out how to implement the support yourself
 
-	// convert wic pixel format to dxgi pixel format
-	DXGI_FORMAT DxgiFormat = GetDXGIFormatFromWICFormat(pixelFormat);
+	DXGI_FORMAT DxgiFormat = GetDXGIFormatFromWICFormat(PixelFormat);
 
 	// if the format of the image is not a supported dxgi format, try to convert it
 	if (DxgiFormat == DXGI_FORMAT_UNKNOWN)
 	{
 		// get a dxgi compatible wic format from the current image format
-		WICPixelFormatGUID ConvertToPixelFormat = GetConvertToWICFormat(pixelFormat);
+		WICPixelFormatGUID ConvertToPixelFormat = GetConvertToWICFormat(PixelFormat);
 
 		// return if no dxgi compatible format was found
 		if (ConvertToPixelFormat == GUID_WICPixelFormatDontCare) return 0;
 
-		// set the dxgi format
 		DxgiFormat = GetDXGIFormatFromWICFormat(ConvertToPixelFormat);
 
-		// create the format converter
 		Helpers::ThrowIfFailed(WicFactory->CreateFormatConverter(&WicConverter));
 
 		// make sure we can convert to the dxgi compatible format
-		BOOL canConvert = FALSE;
-		Helpers::ThrowIfFailed(WicConverter->CanConvert(pixelFormat, ConvertToPixelFormat, &canConvert));
+		BOOL CanConvert = FALSE;
+		Helpers::ThrowIfFailed(WicConverter->CanConvert(PixelFormat, ConvertToPixelFormat, &CanConvert));
 
 		// do the conversion (WicConverter will contain the converted image)
 		Helpers::ThrowIfFailed(WicConverter->Initialize(WicFrame, ConvertToPixelFormat, WICBitmapDitherTypeErrorDiffusion, 0, 0, WICBitmapPaletteTypeCustom));
@@ -274,17 +265,14 @@ int LoadImageDataFromFile(SimpleSmartPointer<BYTE>& ImageData, D3D12_RESOURCE_DE
 		ImageConverted = true;
 	}
 
-	int BitsPerPixel = GetDXGIFormatBitsPerPixel(DxgiFormat); // number of bits per pixel
-	BytesPerRow = (TextureWidth * BitsPerPixel) / 8; // number of bytes in each row of the image data
-	int ImageSize = BytesPerRow * TextureHeight; // total image size in bytes
+	int BitsPerPixel = GetDXGIFormatBitsPerPixel(DxgiFormat);
+	BytesPerRow = (TextureWidth * BitsPerPixel) / 8;
+	int ImageSize = BytesPerRow * TextureHeight;
 
-	// allocate enough memory for the raw image data, and set imageData to point to that memory
-	ImageData = make_simple_smart_pointer<BYTE>(ImageSize);
+	ImageData = MakeSimpleSmartPointer<BYTE>(ImageSize);
 
-	// copy (decoded) raw image data into the newly allocated memory (imageData)
 	if (ImageConverted)
 	{
-		// if image format needed to be converted, the wic converter will contain the converted image
 		Helpers::ThrowIfFailed(WicConverter->CopyPixels(0, BytesPerRow, ImageSize, ImageData.Get()));
 	}
 	else
@@ -297,17 +285,17 @@ int LoadImageDataFromFile(SimpleSmartPointer<BYTE>& ImageData, D3D12_RESOURCE_DE
 	ResourceDescription = {};
 	ResourceDescription.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
 	ResourceDescription.Alignment = 0; // may be 0, 4KB, 64KB, or 4MB. 0 will let runtime decide between 64KB and 4MB (4MB for multi-sampled textures)
-	ResourceDescription.Width = TextureWidth; // width of the texture
-	ResourceDescription.Height = TextureHeight; // height of the texture
+	ResourceDescription.Width = TextureWidth;
+	ResourceDescription.Height = TextureHeight;
 	ResourceDescription.DepthOrArraySize = 1; // if 3d image, depth of 3d image. Otherwise an array of 1D or 2D textures (we only have one image, so we set 1)
-	ResourceDescription.MipLevels = 1; // Number of mipmaps. We are not generating mipmaps for this texture, so we have only one level
-	ResourceDescription.Format = DxgiFormat; // This is the dxgi format of the image (format of the pixels)
+	ResourceDescription.MipLevels = 1; // Number of mipmaps. Left at 1 here, Material::UploadSlotTexture sets the real count once it has generated the mip chain
+	ResourceDescription.Format = DxgiFormat;
 	ResourceDescription.SampleDesc.Count = 1; // This is the number of samples per pixel, we just want 1 sample
 	ResourceDescription.SampleDesc.Quality = 0; // The quality level of the samples. Higher is better quality, but worse performance
 	ResourceDescription.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN; // The arrangement of the pixels. Setting to unknown lets the driver choose the most efficient one
-	ResourceDescription.Flags = D3D12_RESOURCE_FLAG_NONE; // no flags
+	ResourceDescription.Flags = D3D12_RESOURCE_FLAG_NONE;
 
-	// return the size of the image. remember to delete the image once your done with it (in this tutorial once its uploaded to the gpu)
+	// return the size of the image in bytes, ImageData owns the memory and frees it itself
 	return ImageSize;
 }
 

@@ -12,7 +12,7 @@ namespace
 	struct FaceCorner
 	{
 		int Position	= 0;
-		int uv	= 0;
+		int UV	= 0;
 		int Normal		= 0;
 	};
 
@@ -55,7 +55,7 @@ namespace
 				switch (Channel)
 				{
 				case 0:		Corner.Position = Value;	break;
-				case 1:		Corner.uv = Value;	break;
+				case 1:		Corner.UV = Value;	break;
 				default:	Corner.Normal	= Value;	break;
 				}
 			}
@@ -82,7 +82,7 @@ LoadedMesh LoadObjFromFile(const std::wstring& Path)
 	}
 
 	std::vector<XMFLOAT3> Positions;
-	std::vector<XMFLOAT2> uvs;
+	std::vector<XMFLOAT2> UVs;
 
 	// Every triangle keeps its own three corners, see the note in the header
 	std::vector<FaceCorner> Corners;
@@ -111,12 +111,12 @@ LoadedMesh LoadObjFromFile(const std::wstring& Path)
 		}
 		else if (Keyword == "vt")
 		{
-			XMFLOAT2 uv(0.f, 0.f);
-			Stream >> uv.x >> uv.y;
+			XMFLOAT2 UV(0.f, 0.f);
+			Stream >> UV.x >> UV.y;
 
 			// OBJ measures v from the bottom, D3D from the top
-			uv.y = 1.f - uv.y;
-			uvs.push_back(uv);
+			UV.y = 1.f - UV.y;
+			UVs.push_back(UV);
 		}
 		else if (Keyword == "f")
 		{
@@ -136,7 +136,7 @@ LoadedMesh LoadObjFromFile(const std::wstring& Path)
 				Corners.push_back(Polygon[CornerIdx]);
 			}
 		}
-		// v n, materials, groups and smoothing are all skipped on purpose
+		// vn, materials, groups and smoothing are all skipped on purpose
 	}
 
 	DXASSERT(Corners.size() % 3 == 0, "Triangles come in threes, the fan above should guarantee it");
@@ -165,11 +165,11 @@ LoadedMesh LoadObjFromFile(const std::wstring& Path)
 			DXASSERT(PositionIdx >= 0 && PositionIdx < static_cast<int>(Positions.size()), "Face refers to a vertex the file never declared");
 			TrianglePositions[Corner] = Positions[static_cast<size_t>(PositionIdx)];
 
-			// A mesh with no uvs still has to come out drawable, it just lands on one texel
-			const int uvIdx = ResolveIndex(Source.uv, uvs.size());
-			if (uvIdx >= 0 && uvIdx < static_cast<int>(uvs.size()))
+			// A mesh with no UVs still has to come out drawable, it just lands on one texel
+			const int UVIdx = ResolveIndex(Source.UV, UVs.size());
+			if (UVIdx >= 0 && UVIdx < static_cast<int>(UVs.size()))
 			{
-				TriangleUVs[Corner] = uvs[static_cast<size_t>(uvIdx)];
+				TriangleUVs[Corner] = UVs[static_cast<size_t>(UVIdx)];
 			}
 		}
 

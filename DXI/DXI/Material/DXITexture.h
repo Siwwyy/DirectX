@@ -12,38 +12,34 @@
 template<typename PtrType>
 struct SimpleSmartPointer
 {
-	// Checking if type is POD
 	static_assert(std::is_trivially_copyable_v<PtrType>, "SimpleSmartPointer works only for POD like types e.g., int, float, BYTE etc.");
 
-	// Disable unnecessary methods
 	DISABLE_COPY(SimpleSmartPointer)
 	DISABLE_DEFAULT_CTOR(SimpleSmartPointer)
 
 	// Ctors
-	SimpleSmartPointer(const unsigned int size)
-		:	ptr(static_cast<PtrType*>(malloc(size)))
-		,	size(size)
+	SimpleSmartPointer(const unsigned int Size)
+		:	Ptr(static_cast<PtrType*>(malloc(Size)))
+		,	Size(Size)
 	{ }
 
-	SimpleSmartPointer(std::nullptr_t null_ptr)
-		:	ptr(null_ptr)
-		,	size(0)
+	SimpleSmartPointer(std::nullptr_t NullPtr)
+		:	Ptr(NullPtr)
+		,	Size(0)
 	{ }
 
 	SimpleSmartPointer(SimpleSmartPointer&& SimpleSmartPointer)
-		: ptr(SimpleSmartPointer.ptr)
-		, size(SimpleSmartPointer.size)
+		: Ptr(SimpleSmartPointer.Ptr)
+		, Size(SimpleSmartPointer.Size)
 	{
 		SimpleSmartPointer.Reset();
 	}
 
-	// Dctor
 	~SimpleSmartPointer()
 	{
 		DeleteUnderlayingPtr();
 	}
 
-	// Move assignment operator
 	SimpleSmartPointer& operator=(SimpleSmartPointer&& SimpleSmartPointer) noexcept
 	{
 		// If we want to move data from the same object, lets skip it
@@ -52,66 +48,59 @@ struct SimpleSmartPointer
 			return *this;
 		}
 
-		// Remove old data
-		if (ptr)
+		if (Ptr)
 		{
-			free(ptr);
+			free(Ptr);
 		}
 
-		// Assign new data
-		ptr		= std::exchange(SimpleSmartPointer.ptr, nullptr);
-		size	= SimpleSmartPointer.size;
+		Ptr		= std::exchange(SimpleSmartPointer.Ptr, nullptr);
+		Size	= SimpleSmartPointer.Size;
 		SimpleSmartPointer.Reset();
 		return *this;
 	}
 
-	// Reset
 	void Reset()
 	{
-		ptr = nullptr;
-		size = 0;
+		Ptr = nullptr;
+		Size = 0;
 	}
 
-	// Release
 	PtrType* Release() 
 	{
-		return std::exchange(ptr, nullptr);
+		return std::exchange(Ptr, nullptr);
 	}
 
-	// Get underlaying pointer
 	_NODISCARD FORCEINLINE PtrType* const Get()
 	{
-		return ptr;
+		return Ptr;
 	}
 
-	// Get size of already allocated data
 	_NODISCARD FORCEINLINE unsigned int GetSize() const
 	{
-		return size;
+		return Size;
 	}
 
 private:
 
-	/* Helper function to invoke delete on the underlying raw pointer */
+	/* Helper function to invoke free on the underlying raw pointer */
 	void DeleteUnderlayingPtr()
 	{
-		if (ptr != nullptr)
+		if (Ptr != nullptr)
 		{
-			free(ptr);
-			ptr = nullptr;
+			free(Ptr);
+			Ptr = nullptr;
 		}
 	}
 
-	// Variables
-	PtrType * ptr;
-	unsigned int size;
+	PtrType * Ptr;
+	unsigned int Size;
 
 };
 
 template<typename PtrType>
-SimpleSmartPointer<PtrType> make_simple_smart_pointer(const unsigned int size)
+SimpleSmartPointer<PtrType> MakeSimpleSmartPointer(const unsigned int Size)
 {
-	return SimpleSmartPointer<PtrType>(size);
+	return SimpleSmartPointer<PtrType>(Size);
 }
 
 
@@ -123,7 +112,7 @@ int LoadImageDataFromFile(SimpleSmartPointer<BYTE>& ImageData, D3D12_RESOURCE_DE
 /**
  * Box filters an image down to a full mip chain, entry 0 the original, stopping at 1x1.
  * Texel size comes from the format, not always four: a grayscale png is R8_UNORM. Only
- * 8 bit channels can be averaged, anything else comes back as a single mip.
+ * 8 and 16 bit channels can be averaged, anything else comes back as a single mip.
  */
 _NODISCARD std::vector<std::vector<BYTE>> GenerateMipChain(const BYTE * Source, const UINT Width, const UINT Height, const UINT RowPitch, const DXGI_FORMAT Format);
 

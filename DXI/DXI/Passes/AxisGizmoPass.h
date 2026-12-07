@@ -53,13 +53,9 @@ class AxisGizmoPass : public PassBase
 
 public:
 
-	// Ctors & DCtor
 	AxisGizmoPass();
 	~AxisGizmoPass() = default;
 
-	/**
-	 * Init
-	 */
 	HRESULT Init(DXDevice* Device, DXGraphicsCommandList* CommandList) noexcept override;
 
 	/**

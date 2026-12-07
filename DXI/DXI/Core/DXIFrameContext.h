@@ -55,7 +55,6 @@ public:
 	 */
 	void WaitForGpuIdle(const DXIDevice& Device);
 
-	// Getters
 	_NODISCARD FORCEINLINE DXGraphicsCommandList* GetCommandList() const noexcept
 	{
 		return CommandList.Get();

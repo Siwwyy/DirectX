@@ -74,11 +74,9 @@ class D3D12Renderer
 public:
 
 	D3D12Renderer() = delete;
-	// Ctors & DCtors
 	D3D12Renderer(UINT WindowWidth, UINT WindowHeight, std::wstring WindowName);
 	~D3D12Renderer() = default; //just do nothing, the members take care of deallocation
 
-	// Getters
 	_NODISCARD UINT					GetWindowWidth() const	{ return WindowWidth; }
 	_NODISCARD UINT					GetWindowHeight() const	{ return WindowHeight; }
 	_NODISCARD float				GetAspectRatio() const	{ return AspectRatio; }
@@ -114,7 +112,6 @@ public:
 		bStatsInWindowTitle = bEnabled;
 	}
 
-	// Functions
 	void Initialize();
 	void Render();
 	void Update(float DeltaTime);
@@ -402,11 +399,9 @@ private:
 	 */
 	_NODISCARD bool HasSunLight() const noexcept;
 
-	// Frame
 	void BeginFrame();
 	void EndFrame();
 
-	// Passes
 	void RenderShadowPass();
 	void RenderBasePass();
 	void RenderLightPass();
@@ -441,7 +436,6 @@ private:
 	 */
 	_NODISCARD XMMATRIX GetLightShadowViewProj(const LightBase& Light, const UINT FaceIdx = 0) const;
 
-	// Uploads
 	void UploadCameraConstants();
 	void UploadLightConstants();
 	void UploadPrimitiveConstants();
@@ -461,7 +455,6 @@ private:
 	 */
 	void VelocityPass();
 
-	// Constants / Misc
 	static constexpr UINT	BACK_BUFFER_COUNT	= 3;											//how many frames are in flight
 	static constexpr UINT	MAX_MATERIALS		= 64;											//how many materials fit in the shared descriptor heap, Sponza alone declares 25
 	static constexpr UINT	SKY_FACE_RESOLUTION	= 512;												//per radiance cube face, projected out of the panorama on the CPU
@@ -469,13 +462,11 @@ private:
 	static constexpr UINT	SHADOW_MAP_RESOLUTION = 2048;										//per slice, for directional and area lights
 	static constexpr UINT	SHADOW_CUBE_RESOLUTION = 512;										//per cube face, six of them add up fast
 
-	// Window Properties
 	UINT					WindowWidth;
 	UINT					WindowHeight;
 	float					AspectRatio;
 	std::wstring			WindowName;
 
-	// D3D12 Window Properties
 	CD3DX12_VIEWPORT		ViewPort;
 	CD3DX12_RECT			ScissorRect;
 

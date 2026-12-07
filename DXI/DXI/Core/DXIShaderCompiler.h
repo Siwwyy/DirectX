@@ -11,25 +11,19 @@
 template<SIZE_T DefinesCount>
 struct DXShaderDefines
 {
-	// Friendship here, just in case
 	friend class DXIShaderCompiler;
 
 public:
 
-	// Ctor & Dctor
 	~DXShaderDefines() = default;
 	DXShaderDefines()
 	{
-		// Default init
-		for (UINT i = 0; i < DefinesCount; ++i)
+		for (UINT DefineIdx = 0; DefineIdx < DefinesCount; ++DefineIdx)
 		{
-			Defines[i] = EmptyDxcDefine;
+			Defines[DefineIdx] = EmptyDxcDefine;
 		}
 	}
 
-	/**
-	 * Add Define to the array of defines
-	 */
 	FORCEINLINE void AddDefine(DxcDefine ShaderDefine);
 
 private:
@@ -37,7 +31,6 @@ private:
 	// Array of actual defines
 	DxcDefine Defines[DefinesCount + 1];
 
-	// Current index of the define to be added
 	SIZE_T CurrentIndex = 0;
 
 	// Special registered sign of empty define
@@ -99,7 +92,6 @@ private:
 		HRESULT HrResult,
 		const std::string& CompilerOutput);
 
-	// IDxc variables
 	ComPtr<IDxcLibrary>							Library;
 	ComPtr<IDxcCompiler3>						Compiler;	//Use IDxcCompiler3 instead of IDxcCompiler (because of Deprecatness Compile() function)
 	ComPtr<IDxcUtils>							Utils;
@@ -107,7 +99,6 @@ private:
 
 };
 
-// Compile shader DXI
 template<SIZE_T DefinesCount>
 FORCEINLINE ComPtr<ID3DBlob> DXIShaderCompiler::CompileShader(
 	LPCWSTR ShaderAbsolutePath, 
@@ -118,16 +109,14 @@ FORCEINLINE ComPtr<ID3DBlob> DXIShaderCompiler::CompileShader(
 {
 	DXASSERT(ShaderAbsolutePath || EntryPoint || TargetProfile, "Shader path, entry point or target profile has been not provided");
 
-	// Create blob from shader file
-	uint32_t codePage = CP_UTF8;
+	uint32_t CodePage = CP_UTF8;
 	ComPtr<IDxcBlobEncoding> SourceBlob;
-	Helpers::ThrowIfFailed(Library->CreateBlobFromFile(ShaderAbsolutePath, &codePage, SourceBlob.GetAddressOf()));
+	Helpers::ThrowIfFailed(Library->CreateBlobFromFile(ShaderAbsolutePath, &CodePage, SourceBlob.GetAddressOf()));
 
-	// Source buffer of shader
 	DxcBuffer SourceBuffer;
 	SourceBuffer.Ptr = SourceBlob->GetBufferPointer();
 	SourceBuffer.Size = SourceBlob->GetBufferSize();
-	SourceBuffer.Encoding = codePage;
+	SourceBuffer.Encoding = CodePage;
 
 	// Use if IDxcCompiler3 TODO
 	ComPtr<IDxcCompilerArgs> CompilerArgs;
@@ -140,18 +129,17 @@ FORCEINLINE ComPtr<ID3DBlob> DXIShaderCompiler::CompileShader(
 		CompilerArgs.GetAddressOf()																// out ppArgs
 	);
 
-	// Compile Shader
-	ComPtr<IDxcResult> result{};
+	ComPtr<IDxcResult> Result{};
 	HrResult = Compiler->Compile(
 		&SourceBuffer,																		// pSource		
 		CompilerArgs->GetArguments(), CompilerArgs->GetCount(),								// pArguments, argCount
 		DxcIncludeHandler.Get(),															// pIncludeHandler
-		IID_PPV_ARGS(result.GetAddressOf())													// ppResult
+		IID_PPV_ARGS(Result.GetAddressOf())													// ppResult
 	);
 
 	if (SUCCEEDED(HrResult))
 	{
-		result->GetStatus(&HrResult);
+		Result->GetStatus(&HrResult);
 	}
 
 	if (FAILED(HrResult))
@@ -160,27 +148,26 @@ FORCEINLINE ComPtr<ID3DBlob> DXIShaderCompiler::CompileShader(
 		// is a call of its own and its result must not replace the reason we are here.
 		// The result can be missing altogether when Compile itself failed rather than the shader.
 		std::string CompilerOutput;
-		if (result)
+		if (Result)
 		{
-			ComPtr<IDxcBlobUtf8> errorsBlob;
-			result->GetOutput(DXC_OUT_ERRORS, IID_PPV_ARGS(&errorsBlob), nullptr);
-			if (errorsBlob && errorsBlob->GetStringLength())
+			ComPtr<IDxcBlobUtf8> ErrorsBlob;
+			Result->GetOutput(DXC_OUT_ERRORS, IID_PPV_ARGS(&ErrorsBlob), nullptr);
+			if (ErrorsBlob && ErrorsBlob->GetStringLength())
 			{
-				CompilerOutput.assign(errorsBlob->GetStringPointer(), errorsBlob->GetStringLength());
+				CompilerOutput.assign(ErrorsBlob->GetStringPointer(), ErrorsBlob->GetStringLength());
 			}
 		}
 
 		ReportCompileFailure(ShaderAbsolutePath, EntryPoint, TargetProfile, HrResult, CompilerOutput);
 	}
 
-	ComPtr<ID3DBlob> code;
-	result->GetResult(reinterpret_cast<IDxcBlob**>(code.GetAddressOf())); //cast ID3DBlob to IDxcBlob
+	ComPtr<ID3DBlob> Code;
+	Result->GetResult(reinterpret_cast<IDxcBlob**>(Code.GetAddressOf())); //cast ID3DBlob to IDxcBlob
 
-	return code;
+	return Code;
 }
 
 
-// extern
 extern DXIShaderCompiler GShaderCompiler;
 
 #endif // DXI_SHADER_COMPILER_H_INCLUDED

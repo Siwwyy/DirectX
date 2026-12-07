@@ -82,13 +82,9 @@ class TangentFramePass : public PassBase
 
 public:
 
-	// Ctors & DCtor
 	TangentFramePass();
 	~TangentFramePass() = default;
 
-	/**
-	 * Init
-	 */
 	HRESULT Init(DXDevice* Device, DXGraphicsCommandList* CommandList) noexcept override;
 
 	/**
@@ -112,7 +108,7 @@ public:
 		return bDepthTest ? GetPipelineState() : GetOnTopPipelineState();
 	}
 
-	// Root parameter indices, the caller binds them before Render. Assigned by the builder in
+	// Root parameter indices, the caller binds them before RenderPrimitive. Assigned by the builder in
 	// Init rather than written out here, so they cannot disagree with the order the root
 	// signature was actually assembled in.
 	UINT PrimitiveCBVIdx	= 0;	// b0 | Per object

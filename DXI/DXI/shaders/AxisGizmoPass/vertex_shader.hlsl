@@ -33,7 +33,6 @@ AxisGizmoPSInput main(AxisGizmoVSInput Input)
     const float4 OriginClip = mul(float4(0.0, 0.0, 0.0, 1.0), WorldToClip);
     const float4 TipOffset  = mul(float4(WorldAxis * AxisLength, 0.0), WorldToCameraClip);
 
-    // Behind the camera it is trimmed or dropped, the same as the tangent frame's lines
     const OverlayLine Line = BuildOverlayLine(OriginClip, OriginClip + TipOffset, ViewportSize);
 
     // The head sits on the tip, so a tip that was trimmed has no head: it would show up

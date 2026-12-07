@@ -23,7 +23,7 @@ enum class LightType : UINT
 };
 
 /**
- * Light name, for debug purposes
+ * Name of the light type, for debug purposes
  */
 _NODISCARD const wchar_t* ToString(const LightType Type);
 
@@ -51,7 +51,6 @@ public:
 	LightBase(std::wstring Name);
 	virtual ~LightBase() = default;
 
-	// Kind of this light
 	_NODISCARD virtual LightType GetLightType() const noexcept = 0;		// make this class abstract
 
 	/**

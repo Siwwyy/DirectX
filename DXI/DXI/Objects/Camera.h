@@ -39,8 +39,8 @@ public:
 	void SetScreenSize(const UINT ScreenWidth, const UINT ScreenHeight);
 
 	// Movement
-	void OnKeyDown(WPARAM key);
-	void OnKeyUp(WPARAM key);
+	void OnKeyDown(WPARAM Key);
+	void OnKeyUp(WPARAM Key);
 
 	/**
 	 * Rotation | Takes how many pixels the cursor travelled since the last message
@@ -60,11 +60,11 @@ public:
 	}
 	_NODISCARD inline const auto GetViewMatrix() const
 	{
-		return XMLoadFloat4x4(&CameraMatrices.ViewMat);						// View mat
+		return XMLoadFloat4x4(&CameraMatrices.ViewMat);
 	}
 	_NODISCARD inline const auto GetProjMatrix() const
 	{
-		return XMLoadFloat4x4(&CameraMatrices.ProjMat);						// Proj mat
+		return XMLoadFloat4x4(&CameraMatrices.ProjMat);
 	}
 	_NODISCARD inline const auto GetPrevViewProjMatrix() const
 	{
@@ -103,28 +103,25 @@ private:
 							const XMFLOAT4 RotXYZW);
 	struct KeysPressed
 	{
-		bool w;
-		bool a;
-		bool s;
-		bool d;
+		bool W;
+		bool A;
+		bool S;
+		bool D;
 
-		bool left;
-		bool right;
-		bool up;
-		bool down;
+		bool Left;
+		bool Right;
+		bool Up;
+		bool Down;
 	};
 
-	//
 	float Yaw;								// Relative to the y plane.
 	float Pitch;							// Relative to the xz plane.
 	float MoveSpeed;						// Speed at which the camera moves, in units per second.
 	float TurnSpeed;						// Speed at which the camera turns, in radians per second.
 	float MouseSensitivity = 0.2f;			// Degrees of rotation per pixel of cursor movement.
 
-	// Matrices
 	CameraMatrices	CameraMatrices;
 
-	// Keys
 	KeysPressed KeysPressed;
 
 };

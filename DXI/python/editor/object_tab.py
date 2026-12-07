@@ -231,7 +231,6 @@ class ObjectEditor(QWidget):
         transform.add_row("Scale", make_vec3_row(self._scale))
         transform.add_row(buttons)
 
-        # Material
         self._picker = QComboBox()
         self._picker.setToolTip("The material the object is drawn with. Materials are found on disk, see the Materials category of the content browser.")
         self._picker.activated.connect(self._on_picked)
@@ -247,7 +246,6 @@ class ObjectEditor(QWidget):
         material.add_row("Material", self._picker)
         material.add_row(self._grid_host)
 
-        # Mesh
         mesh = Section("Mesh", expanded=False)
         mesh.add_row("Vertices", QLabel(f"{len(self._mesh.positions):,}"))
         mesh.add_row("Triangles", QLabel(f"{len(self._mesh.triangles):,}"))

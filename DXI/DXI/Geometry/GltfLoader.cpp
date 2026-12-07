@@ -93,7 +93,7 @@ namespace
 	}
 
 	// The accessor behind one attribute, or null when the primitive does not carry it.
-	// uvIdx picks between uv_0, uv_1 and so on; we only ever read the first.
+	// AttributeIdx picks between uv_0, uv_1 and so on; we only ever read the first.
 	_NODISCARD const cgltf_accessor* FindAttribute(const cgltf_primitive& Primitive, const cgltf_attribute_type Type, const int AttributeIdx = 0)
 	{
 		for (cgltf_size Idx = 0; Idx < Primitive.attributes_count; ++Idx)
@@ -192,7 +192,7 @@ namespace
 
 			Tangent = XMVectorSubtract(Tangent, XMVectorMultiply(Normal, XMVector3Dot(Normal, Tangent)));
 
-			// Collapsed onto the normal, so the uv gave no usable direction at all. Any
+			// Collapsed onto the normal, so the UV gave no usable direction at all. Any
 			// perpendicular will do: a normal map read through it is wrong, but a basis
 			// that is merely rotated beats one that is degenerate.
 			if (XMVectorGetX(XMVector3LengthSq(Tangent)) < 1e-12f)
@@ -237,7 +237,7 @@ namespace
 		const cgltf_accessor* PositionAccessor	= FindAttribute(Primitive, cgltf_attribute_type_position);
 		const cgltf_accessor* NormalAccessor	= FindAttribute(Primitive, cgltf_attribute_type_normal);
 		const cgltf_accessor* TangentAccessor	= FindAttribute(Primitive, cgltf_attribute_type_tangent);
-		const cgltf_accessor* uvAccessor	= FindAttribute(Primitive, cgltf_attribute_type_texcoord);
+		const cgltf_accessor* UVAccessor	= FindAttribute(Primitive, cgltf_attribute_type_texcoord);
 
 		LoadedMesh Mesh;
 
@@ -258,14 +258,14 @@ namespace
 			XMStoreFloat4(&Vertex.Position, XMVector3Transform(XMVectorSet(Position[0], Position[1], Position[2], 1.f), World));
 			Vertex.Position.w = 1.f;
 
-			if (uvAccessor != nullptr)
+			if (UVAccessor != nullptr)
 			{
-				float uv[2] = { 0.f, 0.f };
-				cgltf_accessor_read_float(uvAccessor, Idx, uv, 2);
+				float UV[2] = { 0.f, 0.f };
+				cgltf_accessor_read_float(UVAccessor, Idx, UV, 2);
 
-				// No V flip. glTF puts the uv origin at the top left, which is where D3D
+				// No V flip. glTF puts the UV origin at the top left, which is where D3D
 				// samples from as well, unlike OBJ where the origin is at the bottom
-				Vertex.UV = XMFLOAT2(uv[0], uv[1]);
+				Vertex.UV = XMFLOAT2(UV[0], UV[1]);
 			}
 
 			if (NormalAccessor != nullptr)
@@ -286,7 +286,7 @@ namespace
 				XMStoreFloat4(&Vertex.Tangent, XMVector3Normalize(XMVector3TransformNormal(XMVectorSet(Tangent[0], Tangent[1], Tangent[2], 0.f), World)));
 
 				// Mirroring flips the sign of every cross product, so the handedness that
-				// described this uv shell in glTF's space describes the opposite in ours
+				// described this UV shell in glTF's space describes the opposite in ours
 				Vertex.Tangent.w = -Tangent[3];
 			}
 		}

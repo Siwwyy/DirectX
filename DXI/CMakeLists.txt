@@ -418,12 +418,12 @@ endif()
 #
 # The binding source is outside DXI/ on purpose: that tree is globbed into DXICore, and the
 # engine must not know Python exists. Off, nothing below runs and nothing needs Python installed.
-# Which Python it builds against is whatever find_package finds, pass -DPython_EXECUTABLE=... to
-# pick one: the module only loads in the interpreter version it was built for.
+# The editor is Python 3.12 and the module only loads in the interpreter version it was built for, so
+# this is 3.12 exactly. Pass -DPython_EXECUTABLE=... to point it at another 3.12 install.
 option(DXI_BUILD_PYTHON "Build the dxi Python extension module" ON)
 
 if(DXI_BUILD_PYTHON)
-    find_package(Python 3.9 QUIET COMPONENTS Interpreter Development.Module)
+    find_package(Python 3.12 EXACT QUIET COMPONENTS Interpreter Development.Module)
 
     if(Python_FOUND)
         # Header only. Pinned, the binding is written against this release's enum and optional casters.

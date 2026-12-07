@@ -109,7 +109,7 @@ struct Light
 #define GBUFFER_VELOCITY			4
 #define GBUFFER_TARGET_COUNT		5
 
-// Depth is not one of the four. It is the depth buffer the base pass already writes, read
+// Depth is not one of the five. It is the depth buffer the base pass already writes, read
 // back as a shader resource rather than copied into a target of its own, so it costs no
 // extra memory. See DXIDepthBuffer, which carries a typeless resource with a D32_FLOAT view
 // to render through and an R32_FLOAT view to sample.
@@ -123,7 +123,7 @@ struct GBufferOutput
 	float4 Normal			: SV_Target1;	// World space normal
 	float4 WorldPosition	: SV_Target2;	// World space position, w marks that geometry was written here
 	float4 MaterialParams	: SV_Target3;	// r metalness, g roughness, b ambient occlusion
-	float2 Velocity			: SV_Target4;	// Where this pixel was last frame, in uv, see PrevWorldToClip
+	float2 Velocity			: SV_Target4;	// Where this pixel was last frame, in UV, see PrevWorldToClip
 };
 #endif // BASE_PASS
 
@@ -253,7 +253,7 @@ struct GBufferOutput
 //  element of an array lands on a row too.
 // ---------------------------------------------------------------------------------------
 
-// b0 | Per object. Rebound per draw, by the base pass, every shadow view and both overlays.
+// b0 | Per object. Rebound per draw, by the base pass, every shadow view and the per object overlays.
 #if defined(__cplusplus) || defined(BASE_PASS) || defined(SHADOW_PASS) || defined(TANGENT_FRAME_PASS) || defined(AXIS_GIZMO_PASS) || defined(SELECTION_PASS)
 CBUFFER_BEGIN(PrimitiveConstantBuffer, CB_PER_OBJECT)
 	float4x4 LocalToWorld;				// Only with translation
@@ -370,7 +370,7 @@ CBUFFER_BEGIN(LightsConstantBuffer, CB_PER_LIGHTS)
 	Light    Lights[MAX_LIGHTS];				// All lights of the scene
 	float4x4 ShadowViewProj[MAX_LIGHTS];		// World to that light's clip space | Directional, Area
 	uint     NumLights;							// How many entries of Lights are filled
-	uint     PadLights0;						// To 592, the next multiple of 16 after 580
+	uint     PadLights0;						// To 1296, the next multiple of 16 after 1284
 	uint     PadLights1;						// Three scalars, not uint[3]: HLSL gives every
 	uint     PadLights2;						// array element a row of its own, so that would be 48
 CBUFFER_END

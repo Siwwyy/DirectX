@@ -40,7 +40,6 @@ SelectionPSInput main(SelectionBoxVSInput Input)
     const float4 RootClip   = mul(float4(RootLocal, 1.0), WorldToClip);
     const float4 TipClip    = mul(float4(TipLocal,  1.0), WorldToClip);
 
-    // Behind the camera it is trimmed or dropped, the same as the other overlays' lines
     const OverlayLine Line  = BuildOverlayLine(RootClip, TipClip, SelectionViewport);
 
     if (!Line.bVisible)

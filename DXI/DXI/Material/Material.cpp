@@ -2,7 +2,6 @@
 
 #include "Material.h"
 
-// Namespaces
 using namespace Helpers;
 
 // Format the null descriptors are created with. Sampling an unbound slot returns zeros,
@@ -24,7 +23,6 @@ const wchar_t* ToString(const MaterialTextureSlot Slot)
 }
 
 
-// Material Heap class
 void MaterialHeap::Init(DXDevice * Device, const UINT MaxMaterials)
 {
 	DXASSERT(Device, "Device can not be null for Initialization of the material heap");
@@ -83,7 +81,6 @@ UINT MaterialHeap::GetDescriptorIdx(const UINT MaterialIdx, const MaterialTextur
 }
 
 
-// Material class
 Material::Material(std::wstring Name)
 	: Name(std::move(Name))
 {
@@ -119,7 +116,6 @@ void Material::LoadTexture(DXDevice * Device, DXGraphicsCommandList * CommandLis
 	DXASSERT(Slot < MaterialTextureSlot::Count, "Unknown material texture slot");
 	DXASSERT(!HasTexture(Slot), "Material slot has been already loaded");
 
-	// Decode the image off disk
 	D3D12_RESOURCE_DESC TextureDesc;
 	int ImageBytesPerRow = 0;
 	SimpleSmartPointer<BYTE> ImageData = nullptr;
@@ -135,7 +131,7 @@ void Material::SetSolidColor(DXDevice * Device, DXGraphicsCommandList * CommandL
 	DXASSERT(Slot < MaterialTextureSlot::Count, "Unknown material texture slot");
 	DXASSERT(!HasTexture(Slot), "Material slot has been already loaded");
 
-	// A single texel is enough, every uv lands on the same colour anyway
+	// A single texel is enough, every UV lands on the same colour anyway
 	const auto TextureDesc = CD3DX12_RESOURCE_DESC::Tex2D(DXGI_FORMAT::DXGI_FORMAT_R8G8B8A8_UNORM, 1, 1, 1, 1);
 
 	UploadSlotTexture(Device, CommandList, Slot, TextureDesc, Rgba, sizeof(Rgba));
@@ -231,7 +227,7 @@ void Material::UploadSlotTexture(DXDevice * Device,
 		IID_PPV_ARGS(&UploadHeap)));
 	UploadHeap->SetName((Name + L" " + ToString(Slot) + L" Upload Resource Heap").c_str());
 
-	// store every mip in the upload heap
+	// describe every mip, UpdateSubresources below copies them into the upload heap
 	std::vector<D3D12_SUBRESOURCE_DATA> Subresources(MipCount);
 
 	UINT MipWidth	= Width;

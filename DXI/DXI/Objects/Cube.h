@@ -15,9 +15,6 @@ public:
 	Cube(std::wstring Name);
 	~Cube() = default;
 
-	/**
-	 * Init
-	 */
 	HRESULT Init(DXDevice* Device, DXGraphicsCommandList * CommandList);
 
 	// 24 vertices, over the limit a mesh shows all of on its own, and the normals of a cube are

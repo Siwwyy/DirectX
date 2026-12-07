@@ -19,22 +19,22 @@ cbuffer PrimitiveConstantBuffer : register(b0)
 //     //float4x4 WorldToClip;   // World * View * Clip
 // };
 
-PSInput main(VSInput input)
+PSInput main(VSInput Input)
 {
-    PSInput output;
-    //if input.position is not surrounded by float4, then WorldViewProjectionMat4x4 is truncated to float3x4...
-    output.position             = mul(input.position, WorldToClip); 
-#if USE_uv
-    output.uv            = input.uv;
+    PSInput Output;
+    //if Input.Position is not surrounded by float4, then WorldToClip is truncated to float3x4...
+    Output.Position             = mul(Input.Position, WorldToClip); 
+#if USE_UV
+    Output.UV            = Input.UV;
 #else
-    output.color                = input.color;
+    Output.Color                = Input.Color;
 #endif
     //output.normal       = input.normal;
     // output.normal       = normalise(float4(input.normal, 1.f), LocalToWorld).xyz; 
-    float3 world_normal         = mul(float4(input.normal, 1.f), LocalToWorld).xyz;
+    float3 WorldNormal         = mul(float4(Input.Normal, 1.f), LocalToWorld).xyz;
     //output.normal               = normalize(world_normal);
-    output.normal               = world_normal;
+    Output.Normal               = WorldNormal;
 
-    output.world_position = mul(input.position, LocalToWorld); 
-    return output;
+    Output.WorldPosition = mul(Input.Position, LocalToWorld); 
+    return Output;
 }

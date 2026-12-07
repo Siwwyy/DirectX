@@ -6,7 +6,6 @@
 
 ShadowPass::ShadowPass()
 {
-	// Shaders compilation
 	DXShaderDefines<1> ShaderDefines;
 	ShaderDefines.AddDefine({ L"SHADOW_PASS", L"1" });
 
@@ -14,36 +13,32 @@ ShadowPass::ShadowPass()
 	const DXIPATHS::FilePath DistanceVSPath			= DXIPATHS::GetShaderDir / L"ShadowPass" / L"distance_vertex_shader.hlsl";
 	const DXIPATHS::FilePath DistancePSPath			= DXIPATHS::GetShaderDir / L"ShadowPass" / L"distance_pixel_shader.hlsl";
 
-	std::vector<LPCWSTR> arguments;
-	// String arguments
-	arguments.push_back(L"-Werror");
-	arguments.push_back(L"-Wconversion");
-	// Defines arguments
-	arguments.push_back(DXC_ARG_ALL_RESOURCES_BOUND);
+	std::vector<LPCWSTR> Arguments;
+	Arguments.push_back(L"-Werror");
+	Arguments.push_back(L"-Wconversion");
+	Arguments.push_back(DXC_ARG_ALL_RESOURCES_BOUND);
 #if DEBUG_MODE
-	arguments.push_back(DXC_ARG_SKIP_OPTIMIZATIONS);	//-Od
-	arguments.push_back(DXC_ARG_WARNINGS_ARE_ERRORS);	//-WX
-	arguments.push_back(DXC_ARG_DEBUG);					//-Zi
+	Arguments.push_back(DXC_ARG_SKIP_OPTIMIZATIONS);	//-Od
+	Arguments.push_back(DXC_ARG_WARNINGS_ARE_ERRORS);	//-WX
+	Arguments.push_back(DXC_ARG_DEBUG);					//-Zi
 #else
-	arguments.push_back(DXC_ARG_OPTIMIZATION_LEVEL3);	//
+	Arguments.push_back(DXC_ARG_OPTIMIZATION_LEVEL3);
 #endif
 
 	// Depth only, so this one has no pixel shader at all
-	PSO.VertexShaderBlob			= GShaderCompiler.CompileShader(VertexShaderPath, L"main", L"vs_6_0", arguments, &ShaderDefines);
+	PSO.VertexShaderBlob			= GShaderCompiler.CompileShader(VertexShaderPath, L"main", L"vs_6_0", Arguments, &ShaderDefines);
 
 	// Distance needs a pixel shader, that is the whole point of it
-	DistancePSO.VertexShaderBlob	= GShaderCompiler.CompileShader(DistanceVSPath, L"main", L"vs_6_0", arguments, &ShaderDefines);
-	DistancePSO.PixelShaderBlob		= GShaderCompiler.CompileShader(DistancePSPath, L"main", L"ps_6_0", arguments, &ShaderDefines);
+	DistancePSO.VertexShaderBlob	= GShaderCompiler.CompileShader(DistanceVSPath, L"main", L"vs_6_0", Arguments, &ShaderDefines);
+	DistancePSO.PixelShaderBlob		= GShaderCompiler.CompileShader(DistancePSPath, L"main", L"ps_6_0", Arguments, &ShaderDefines);
 }
 
 HRESULT ShadowPass::Init(DXDevice * Device, DXGraphicsCommandList * CommandList) noexcept
 {
-	HRESULT hr = S_OK;
+	HRESULT Hr = S_OK;
 
-	// Namespaces
 	using namespace Helpers;
 
-	//CONSTANTS
 	const DXGI_SAMPLE_DESC SAMPLE_DESC = SAMPLER_HELPER::CreateSampler(1, 0);
 
 	// Setup Root Signature | Per object matrices plus whichever view is being rendered
@@ -96,8 +91,7 @@ HRESULT ShadowPass::Init(DXDevice * Device, DXGraphicsCommandList * CommandList)
 	DistancePSO.RenderTargetFormats.push_back(ShadowAtlas::GetDistanceFormat());
 	DistancePSO.SetupPSO(Device);
 
-	// Return
-	return hr;
+	return Hr;
 }
 
 void ShadowPass::RenderPrimitive(DXGraphicsCommandList * const CommandList, const Primitive& Primitive) noexcept

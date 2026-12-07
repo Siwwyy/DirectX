@@ -13,7 +13,6 @@
 // Own includes
 #include "Win32Proc.h"
 #include "CommandLine.h"
-////
 
 
 _Use_decl_annotations_

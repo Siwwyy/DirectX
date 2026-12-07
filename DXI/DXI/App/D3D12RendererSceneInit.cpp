@@ -6,7 +6,6 @@
 
 #include "D3D12Renderer.h"
 
-// Own Includes
 #include "Paths.h"
 #include "CommandLine.h"
 #include "Model.h"
@@ -36,7 +35,7 @@ void D3D12Renderer::InitializeScene()
 	// No sky. CubeMap still builds and the panorama is still in the content folder, but
 	// nothing loads it, so there is no image based lighting and the background is flat.
 	// Putting it back means restoring the two LoadRadiance/LoadIrradiance calls here, the
-	// two SRVs in InitializePasses, and SKY_SRV_COUNT in LightPass.h.
+	// two SRVs in WriteLightInputViews, and SKY_SRV_COUNT in LightPass.h.
 
 	// Order matters when both are on. The built in scene hands materials out by index,
 	// counting from the front of both lists, so it has to be built while those lists still
@@ -64,9 +63,6 @@ void D3D12Renderer::InitializeDefaultScene()
 {
 	auto * const CommandList = FrameContext.GetCommandList();
 
-	/***************************
-	 ******* Primitives ********
-	 ***************************/
 	Primitives.emplace_back(std::make_unique<Cube>(TEXT("Cube1")));
 	Primitives.emplace_back(std::make_unique<Cube>(TEXT("Cube2")));
 	Primitives.emplace_back(std::make_unique<Cube>(TEXT("Cube3")));
@@ -74,7 +70,7 @@ void D3D12Renderer::InitializeDefaultScene()
 	Primitives.emplace_back(std::make_unique<Cube>(TEXT("Cube4")));
 
 	// Spot, by Keenan Crane, dedicated to the public domain under CC0 1.0. The mesh
-	// carries uvs but no normals, which suits a renderer that computes its own per face.
+	// carries UVs but no normals, which suits a renderer that computes its own per face.
 	//
 	// Skipped rather than fatal when absent: models are fetched by download_assets.bat
 	// rather than committed, so a clone that has not been set up yet still runs, just
@@ -100,7 +96,6 @@ void D3D12Renderer::InitializeDefaultScene()
 
 	for (SIZE_T PrimitiveIdx = 0; PrimitiveIdx < Primitives.size(); ++PrimitiveIdx)
 	{
-		// Init Vertex/Index Buffers
 		Primitives[PrimitiveIdx]->Init(Device.Get(), CommandList);
 
 		// Materials are handed out by index, so no two objects look the same. Any
@@ -118,7 +113,7 @@ void D3D12Renderer::InitializeDefaultScene()
 	Primitives[SphereIdx]->SetMaterial(FindMaterial(L"metal_plate"));
 	Primitives[SphereIdx]->SetTransform({ -5.0f, 1.0f, 1.0f }, DX_IDENTITY_ROTATE3, { 1.5f, 1.5f, 1.5f });
 
-	// Cubes in a row, the last primitive is the ground laid out underneath them
+	// Cubes in a row, with the ground laid out underneath them
 	Primitives[0]->SetTransform({ -3.0f, 1.0f, 1.0f }, DX_IDENTITY_ROTATE3, DX_IDENTITY_SCALE3);
 	Primitives[1]->SetTransform({ -1.0f, 1.0f, 1.0f }, DX_IDENTITY_ROTATE3, DX_IDENTITY_SCALE3);
 	Primitives[2]->SetTransform({  1.0f, 1.0f, 1.0f }, DX_IDENTITY_ROTATE3, DX_IDENTITY_SCALE3);
@@ -269,9 +264,6 @@ void D3D12Renderer::InitializeSceneLights()
 		return;
 	}
 
-	/***************************
-	 ********** Lights *********
-	 ***************************/
 	{
 		// Sun above the scene, shining down from the left and behind
 		auto Sun = std::make_unique<DirectionalLight>(TEXT("DirectionalLight1"));
@@ -346,7 +338,7 @@ void D3D12Renderer::InitializeMaterials()
 	// The panel can still load any of them on demand, through the catalog scanned below.
 	if (UsesDefaultScene())
 	{
-		// All CC0 from Poly Haven, in the order the primitives are created below, since
+		// All CC0 from Poly Haven, in the order InitializeDefaultScene creates the primitives, since
 		// materials are handed out by index.
 		LoadMaterial(L"american_walnut_veneer");	// Cube1
 		LoadMaterial(L"brick_4");					// Cube2

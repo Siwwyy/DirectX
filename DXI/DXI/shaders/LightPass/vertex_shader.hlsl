@@ -6,9 +6,9 @@
 // Fullscreen triangle generated from the vertex id, so this pass needs no vertex
 // or index buffer at all. Draw it with DrawInstanced(3, 1, 0, 0).
 //
-//   id 0 -> uv (0,0) -> clip (-1,  1)
-//   id 1 -> uv (2,0) -> clip ( 3,  1)
-//   id 2 -> uv (0,2) -> clip (-1, -3)
+//   id 0 -> UV (0,0) -> clip (-1,  1)
+//   id 1 -> UV (2,0) -> clip ( 3,  1)
+//   id 2 -> UV (0,2) -> clip (-1, -3)
 //
 // One oversized triangle covers the whole viewport and avoids the seam two quad halves would have.
 FullScreenPSInput main(uint VertexId : SV_VertexID)

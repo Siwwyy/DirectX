@@ -1,7 +1,6 @@
 #include "Plane.h"
 
 
-// Vertices/Index buffers etc.
 static const VertexPositionUV VertexList[] =
 {
 	{ -0.5f,  0.5f, 0.5f , 0.0f, 0.0f }, // top left
@@ -12,13 +11,10 @@ static const VertexPositionUV VertexList[] =
 
 static constexpr DWORD IndicesList[] =
 {
-	///////////////////////////////
 	0, 1, 2,
 	0, 3, 1
 	// Its order is because its clock-wise when using Triangle List topology
 	// See: https://learn.microsoft.com/en-us/windows/win32/direct3d11/d3d10-graphics-programming-guide-primitive-topologies
-
-	///////////////////////////////
 };
 
 using TypeOfVertex = VertexPositionUVNormalTangentBitangent;
@@ -27,7 +23,6 @@ static constexpr const UINT VertexBufferSize    = sizeof(TexNormalVertexList);
 static constexpr UINT IndexBufferSize           = sizeof(IndicesList);
 static constexpr UINT PlaneNumIndices           = IndexBufferSize / sizeof(TypeOfIndice);
 
-// Ctors
 Plane::Plane()
     : Primitive()
 { }
@@ -36,17 +31,14 @@ Plane::Plane(std::wstring Name)
     : Primitive(Name)
 { }
 
-// Functions
 HRESULT Plane::Init(DXDevice* Device, DXGraphicsCommandList * CommandList)
 {
     using Helpers::ThrowIfFailed;
-    HRESULT hr = Primitive::Init(Device, CommandList);
+    HRESULT Hr = Primitive::Init(Device, CommandList);
 
-    // Set neccessary values
     SetNumIndices(PlaneNumIndices);
 
-    // Init per vertex data
     VertexFactory.Init(Device, CommandList, VertexInitData<TypeOfVertex>::CreateVertexInitData(TexNormalVertexList, IndicesList, PlaneNumIndices));
 
-    return hr;
+    return Hr;
 }

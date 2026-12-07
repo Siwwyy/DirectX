@@ -27,7 +27,7 @@
 #include "D3D12Renderer.h"
 #include "CommandLine.h"
 
-namespace py = pybind11;
+namespace Py = pybind11;
 
 namespace
 {
@@ -72,12 +72,12 @@ namespace
 
 			if (!IsWindow(WindowHandle))
 			{
-				throw py::value_error("window_handle is not a window");
+				throw Py::value_error("window_handle is not a window");
 			}
 
 			if (Width == 0 || Height == 0)
 			{
-				throw py::value_error("width and height have to be at least 1");
+				throw Py::value_error("width and height have to be at least 1");
 			}
 
 			// The process command line is Python's, it says nothing about the engine, so the switches
@@ -111,7 +111,7 @@ namespace
 			if (!IsAlive()) { return; }
 
 			// Waits for the GPU on a full queue, nothing Python in there needs the interpreter
-			py::gil_scoped_release Release;
+			Py::gil_scoped_release Release;
 			Renderer->Tick();
 		}
 
@@ -119,7 +119,7 @@ namespace
 		{
 			if (!IsAlive()) { return; }
 
-			py::gil_scoped_release Release;
+			Py::gil_scoped_release Release;
 			Renderer->Resize(Width, Height);
 		}
 
@@ -129,7 +129,7 @@ namespace
 		{
 			if (Renderer && Renderer->IsInitialized())
 			{
-				py::gil_scoped_release Release;
+				Py::gil_scoped_release Release;
 				Renderer->Destroy();
 			}
 		}
@@ -233,7 +233,7 @@ namespace
 
 				if (ModelIdx < 0 || ModelIdx >= ModelCount)
 				{
-					throw py::index_error("model index out of range");
+					throw Py::index_error("model index out of range");
 				}
 			}
 
@@ -256,7 +256,7 @@ namespace
 		{
 			if (Type >= LightType::Count)
 			{
-				throw py::value_error("not a light type");
+				throw Py::value_error("not a light type");
 			}
 
 			LightSpawnRequest Request;
@@ -286,47 +286,47 @@ namespace
 
 		// A light as the outliner lists it: (name, type, position, direction, colour, intensity). The position of
 		// a directional light is (0, 0, 0), it has none, and the direction of a point light means nothing.
-		_NODISCARD py::tuple LightInfo(const int Idx) const
+		_NODISCARD Py::tuple LightInfo(const int Idx) const
 		{
 			const LightBase* const Found = Idx >= 0 ? Get().GetLight(static_cast<SIZE_T>(Idx)) : nullptr;
 			if (Found == nullptr)
 			{
-				throw py::index_error("light index out of range");
+				throw Py::index_error("light index out of range");
 			}
 
 			const Light Packed = Found->GetLightConstants();
 			const XMFLOAT3& Color = Found->GetColor();
 
-			return py::make_tuple(
+			return Py::make_tuple(
 				Found->GetName(),
 				Found->GetLightType(),
-				py::make_tuple(Packed.Position.x, Packed.Position.y, Packed.Position.z),
-				py::make_tuple(Packed.Direction.x, Packed.Direction.y, Packed.Direction.z),
-				py::make_tuple(Color.x, Color.y, Color.z),
+				Py::make_tuple(Packed.Position.x, Packed.Position.y, Packed.Position.z),
+				Py::make_tuple(Packed.Direction.x, Packed.Direction.y, Packed.Direction.z),
+				Py::make_tuple(Color.x, Color.y, Color.z),
 				Found->GetIntensity());
 		}
 
 		// Mesh | What an editor needs to draw an object on its own. Raw little endian arrays that numpy
-		// reads with frombuffer: (positions float32 x3, uvs float32 x2, normals float32 x3, indices uint32).
-		// uvs or normals are empty for a layout without them. Everything is in the object's own space.
-		_NODISCARD py::tuple GetMesh(const int Idx) const
+		// reads with frombuffer: (positions float32 x3, UVs float32 x2, normals float32 x3, indices uint32).
+		// UVs or normals are empty for a layout without them. Everything is in the object's own space.
+		_NODISCARD Py::tuple GetMesh(const int Idx) const
 		{
 			const VertexFactory& Mesh = At(Idx).VertexFactory;
 
 			const auto Bytes = [](const auto& Values)
 			{
 				using Element = typename std::decay_t<decltype(Values)>::value_type;
-				return py::bytes(reinterpret_cast<const char*>(Values.data()), Values.size() * sizeof(Element));
+				return Py::bytes(reinterpret_cast<const char*>(Values.data()), Values.size() * sizeof(Element));
 			};
 
 			static_assert(sizeof(TypeOfIndice) == 4, "The indices are handed over as uint32");
-			return py::make_tuple(Bytes(Mesh.CpuPositions), Bytes(Mesh.CpuUVs), Bytes(Mesh.CpuNormals), Bytes(Mesh.CpuIndices));
+			return Py::make_tuple(Bytes(Mesh.CpuPositions), Bytes(Mesh.CpuUVs), Bytes(Mesh.CpuNormals), Bytes(Mesh.CpuIndices));
 		}
 
 		// The material an object is drawn with: (name, has one of its own, two sided, which of the six
 		// slots hold a texture, in the order of MaterialTextureSlot). An object without a material of
 		// its own reports the default one.
-		_NODISCARD py::tuple ObjectMaterial(const int Idx) const
+		_NODISCARD Py::tuple ObjectMaterial(const int Idx) const
 		{
 			const Primitive& Target = At(Idx);
 			const Material* const Worn = Target.GetMaterial();
@@ -337,7 +337,7 @@ namespace
 				Slots.push_back(Worn != nullptr && Worn->HasTexture(static_cast<MaterialTextureSlot>(Slot)));
 			}
 
-			return py::make_tuple(Worn ? Worn->GetName() : std::wstring(), Target.HasOwnMaterial(), Worn && Worn->IsTwoSided(), Slots);
+			return Py::make_tuple(Worn ? Worn->GetName() : std::wstring(), Target.HasOwnMaterial(), Worn && Worn->IsTwoSided(), Slots);
 		}
 
 		// The materials found on disk: (name, folder of its maps, lone colour map, index of the loaded
@@ -412,7 +412,7 @@ namespace
 		{
 			if (CatalogIdx < -1 || CatalogIdx >= static_cast<int>(Get().GetCatalog().GetMaterials().size()))
 			{
-				throw py::index_error("material index out of range");
+				throw Py::index_error("material index out of range");
 			}
 		}
 
@@ -433,7 +433,7 @@ namespace
 
 			if (Target == nullptr)
 			{
-				throw py::index_error("object index out of range");
+				throw Py::index_error("object index out of range");
 			}
 
 			return *Target;
@@ -453,35 +453,35 @@ PYBIND11_MODULE(dxi, m)
 	m.attr("MAX_LIGHTS")	= static_cast<unsigned>(MAX_LIGHTS);	// a macro of SharedTypes.h
 
 	// What spawn_object and spawn_light take
-	py::enum_<SpawnMesh>(m, "SpawnMesh")
+	Py::enum_<SpawnMesh>(m, "SpawnMesh")
 		.value("Cube",		SpawnMesh::Cube)
 		.value("Plane",		SpawnMesh::Plane)
 		.value("Sphere",	SpawnMesh::Sphere)
 		.value("Model",		SpawnMesh::Model);
 
-	py::enum_<LightType>(m, "LightType")
+	Py::enum_<LightType>(m, "LightType")
 		.value("Directional",	LightType::Directional)
 		.value("Point",			LightType::Point)
 		.value("Area",			LightType::Area)
 		.value("Spot",			LightType::Spot);
 
 	// What the gizmo's handles do and which axes they follow
-	py::enum_<TransformMode>(m, "TransformMode")
+	Py::enum_<TransformMode>(m, "TransformMode")
 		.value("Move",		TransformMode::Move)
 		.value("Rotate",	TransformMode::Rotate);
 
-	py::enum_<TransformSpace>(m, "TransformSpace")
+	Py::enum_<TransformSpace>(m, "TransformSpace")
 		.value("World",		TransformSpace::World)
 		.value("Local",		TransformSpace::Local);
 
-	py::class_<PyTransform>(m, "Transform")
-		.def(py::init([](const Vec3& Position, const Vec3& Rotation, const Vec3& Scale)
+	Py::class_<PyTransform>(m, "Transform")
+		.def(Py::init([](const Vec3& Position, const Vec3& Rotation, const Vec3& Scale)
 			{
 				return PyTransform{ Position, Rotation, Scale };
 			}),
-			py::arg("position")	= Vec3{ 0.f, 0.f, 0.f },
-			py::arg("rotation")	= Vec3{ 0.f, 0.f, 0.f },
-			py::arg("scale")	= Vec3{ 1.f, 1.f, 1.f })
+			Py::arg("position")	= Vec3{ 0.f, 0.f, 0.f },
+			Py::arg("rotation")	= Vec3{ 0.f, 0.f, 0.f },
+			Py::arg("scale")	= Vec3{ 1.f, 1.f, 1.f })
 		.def_readwrite("position",	&PyTransform::Position)
 		.def_readwrite("rotation",	&PyTransform::Rotation, "Euler angles in degrees")
 		.def_readwrite("scale",		&PyTransform::Scale)
@@ -495,9 +495,9 @@ PYBIND11_MODULE(dxi, m)
 				return std::string(Buffer);
 			});
 
-	// Handed out by Renderer.gizmo and Renderer.selection as references into the engine, so an
+	// Handed out by Renderer.gizmo, .selection, .tangent_frame and .axes as references into the engine, so an
 	// assignment to one of these is the setting changed
-	py::class_<TransformGizmoSettings>(m, "GizmoSettings")
+	Py::class_<TransformGizmoSettings>(m, "GizmoSettings")
 		.def_readwrite("enabled",			&TransformGizmoSettings::bEnabled)
 		.def_readwrite("mode",				&TransformGizmoSettings::Mode)
 		.def_readwrite("space",				&TransformGizmoSettings::Space)
@@ -508,7 +508,7 @@ PYBIND11_MODULE(dxi, m)
 		.def_readwrite("move_snap",			&TransformGizmoSettings::MoveSnap, "World units, while Ctrl is held")
 		.def_readwrite("rotate_snap",		&TransformGizmoSettings::RotateSnap, "Degrees, while Ctrl is held");
 
-	py::class_<SelectionSettings>(m, "SelectionSettings")
+	Py::class_<SelectionSettings>(m, "SelectionSettings")
 		.def_readwrite("enabled",			&SelectionSettings::bEnabled)
 		.def_readwrite("show_tint",			&SelectionSettings::bShowTint)
 		.def_readwrite("tint_strength",		&SelectionSettings::TintStrength)
@@ -520,7 +520,7 @@ PYBIND11_MODULE(dxi, m)
 
 	// The master switch of each overlay is `enabled`. Off, nothing is drawn whichever objects are
 	// flagged, see Renderer.set_overlay_flags
-	py::class_<TangentFrameSettings>(m, "TangentFrameSettings")
+	Py::class_<TangentFrameSettings>(m, "TangentFrameSettings")
 		.def_readwrite("enabled",			&TangentFrameSettings::bEnabled)
 		.def_readwrite("show_tangent",		&TangentFrameSettings::bShowTangent, "Red, along growing U")
 		.def_readwrite("show_bitangent",	&TangentFrameSettings::bShowBitangent, "Green, along growing V")
@@ -531,20 +531,20 @@ PYBIND11_MODULE(dxi, m)
 		.def_readwrite("vertex_percent",	&TangentFrameSettings::VertexPercent,
 			"Share of a dense mesh's vertices that draw, small meshes always draw all");
 
-	py::class_<AxisGizmoSettings>(m, "AxesSettings")
+	Py::class_<AxisGizmoSettings>(m, "AxesSettings")
 		.def_readwrite("enabled",			&AxisGizmoSettings::bEnabled)
 		.def_readwrite("depth_test",		&AxisGizmoSettings::bDepthTest)
 		.def_readwrite("axis_length",		&AxisGizmoSettings::AxisLength, "World units")
 		.def_readwrite("line_thickness",	&AxisGizmoSettings::LineThickness, "Pixels")
 		.def_readwrite("head_size",			&AxisGizmoSettings::HeadSize, "Pixels");
 
-	py::class_<PyRenderer>(m, "Renderer",
+	Py::class_<PyRenderer>(m, "Renderer",
 		"The renderer. Construction builds the device, the swap chain and the scene, which compiles "
 		"the shaders and takes a few seconds. Call every method from the thread that created it.")
-		.def(py::init<uintptr_t, UINT, UINT, std::wstring, bool>(),
-			py::arg("window_handle"), py::arg("width"), py::arg("height"),
-			py::arg("args") = std::wstring(),
-			py::arg("debug_ui") = false,
+		.def(Py::init<uintptr_t, UINT, UINT, std::wstring, bool>(),
+			Py::arg("window_handle"), Py::arg("width"), Py::arg("height"),
+			Py::arg("args") = std::wstring(),
+			Py::arg("debug_ui") = false,
 			"window_handle: an HWND as an int, for instance int(widget.winId()). width and height are the "
 			"window's client size in pixels. args: engine switches written as on a command line, for "
 			"instance '-nobreak -scene sponza', read once per process. debug_ui: the ImGui overlay, which "
@@ -552,7 +552,7 @@ PYBIND11_MODULE(dxi, m)
 
 		// Frame
 		.def("tick",		&PyRenderer::Tick,		"Updates and draws one frame")
-		.def("resize",		&PyRenderer::Resize,	py::arg("width"), py::arg("height"),
+		.def("resize",		&PyRenderer::Resize,	Py::arg("width"), Py::arg("height"),
 			"Follows the window to a new client size in pixels. Zero pauses drawing, as when minimized.")
 		.def("shutdown",	&PyRenderer::Shutdown,	"Waits for the GPU and stops. Call it before the window is destroyed.")
 		.def_property_readonly("alive", &PyRenderer::IsAlive)
@@ -561,25 +561,25 @@ PYBIND11_MODULE(dxi, m)
 		.def_property("vsync", &PyRenderer::GetVSync, &PyRenderer::SetVSync)
 
 		// Input | Positions are client pixels, keys are Windows virtual key codes
-		.def("key_down",			&PyRenderer::KeyDown,		py::arg("vk"))
-		.def("key_up",				&PyRenderer::KeyUp,			py::arg("vk"))
-		.def("mouse_look",			&PyRenderer::MouseLook,		py::arg("dx"), py::arg("dy"),
+		.def("key_down",			&PyRenderer::KeyDown,		Py::arg("vk"))
+		.def("key_up",				&PyRenderer::KeyUp,			Py::arg("vk"))
+		.def("mouse_look",			&PyRenderer::MouseLook,		Py::arg("dx"), Py::arg("dy"),
 			"Turns the camera by a mouse movement in pixels, call it while the right button is held")
-		.def("left_button_down",	&PyRenderer::LeftButtonDown,py::arg("x"), py::arg("y"),
+		.def("left_button_down",	&PyRenderer::LeftButtonDown,Py::arg("x"), Py::arg("y"),
 			"Grabs a gizmo handle under the cursor, or else picks the object there")
-		.def("left_button_up",		&PyRenderer::LeftButtonUp,	py::arg("x"), py::arg("y"))
-		.def("cursor_move",			&PyRenderer::CursorMove,	py::arg("x"), py::arg("y"),
+		.def("left_button_up",		&PyRenderer::LeftButtonUp,	Py::arg("x"), Py::arg("y"))
+		.def("cursor_move",			&PyRenderer::CursorMove,	Py::arg("x"), Py::arg("y"),
 			"Drags a held handle, or lights the one under the cursor")
 
 		// Scene
 		.def_property_readonly("object_count", &PyRenderer::ObjectCount)
 		.def("object_names",		&PyRenderer::ObjectNames)
-		.def("get_transform",		&PyRenderer::GetTransform,	py::arg("index"))
-		.def("set_transform",		&PyRenderer::SetTransform,	py::arg("index"), py::arg("transform"))
-		.def("get_overlay_flags",	&PyRenderer::GetOverlayFlags, py::arg("index"),
+		.def("get_transform",		&PyRenderer::GetTransform,	Py::arg("index"))
+		.def("set_transform",		&PyRenderer::SetTransform,	Py::arg("index"), Py::arg("transform"))
+		.def("get_overlay_flags",	&PyRenderer::GetOverlayFlags, Py::arg("index"),
 			"(tangent_frame, origin_axes) of an object")
-		.def("set_overlay_flags",	&PyRenderer::SetOverlayFlags, py::arg("index"),
-			py::arg("tangent_frame") = std::nullopt, py::arg("origin_axes") = std::nullopt)
+		.def("set_overlay_flags",	&PyRenderer::SetOverlayFlags, Py::arg("index"),
+			Py::arg("tangent_frame") = std::nullopt, Py::arg("origin_axes") = std::nullopt)
 		.def_property("selected",	&PyRenderer::GetSelected, &PyRenderer::SetSelected,
 			"Index of the selected object, -1 for none. A click in the view changes it too.")
 
@@ -587,39 +587,39 @@ PYBIND11_MODULE(dxi, m)
 		.def("catalog_models",		&PyRenderer::CatalogModels,
 			"The meshes found on disk as (name, path of the .obj), in the order spawn_object counts them")
 		.def("spawn_object",		&PyRenderer::SpawnObject,
-			py::arg("mesh"), py::arg("model_index") = -1, py::arg("density") = 24u, py::arg("at") = std::nullopt,
+			Py::arg("mesh"), Py::arg("model_index") = -1, Py::arg("density") = 24u, Py::arg("at") = std::nullopt,
 			"Adds a shape, or the catalog model model_index, from the next frame on. It goes in front of the "
 			"camera, or with at=(x, y), a pixel of the view, where the cursor would point there, standing on "
 			"the surface under it. density is the number of bands of a sphere.")
-		.def("spawn_light",			&PyRenderer::SpawnLight,	py::arg("type"), py::arg("at") = std::nullopt,
+		.def("spawn_light",			&PyRenderer::SpawnLight,	Py::arg("type"), Py::arg("at") = std::nullopt,
 			"Adds a light from the next frame on, at the camera or with at=(x, y) above the point under that pixel")
 		.def_property_readonly("light_count", &PyRenderer::LightCount)
-		.def("delete_objects",		&PyRenderer::DeleteObjects,	py::arg("indices"),
+		.def("delete_objects",		&PyRenderer::DeleteObjects,	Py::arg("indices"),
 			"Removes objects now, waiting for the GPU. Objects behind a removed one move up, so an index i becomes "
 			"i - (how many removed indices are below it). The selection follows. Returns how many were removed.")
 
-		.def("light_info",			&PyRenderer::LightInfo,		py::arg("index"),
+		.def("light_info",			&PyRenderer::LightInfo,		Py::arg("index"),
 			"(name, LightType, position, direction, colour, intensity) of a light, for listing it")
 
 		// Meshes and materials
-		.def("get_mesh", 			&PyRenderer::GetMesh,		py::arg("index"),
-			"(positions, uvs, normals, indices) of an object as raw bytes: float32 x3, float32 x2, float32 x3, "
-			"uint32. In the object's own space. uvs or normals are empty when the mesh has none.")
-		.def("object_material",		&PyRenderer::ObjectMaterial,py::arg("index"),
+		.def("get_mesh", 			&PyRenderer::GetMesh,		Py::arg("index"),
+			"(positions, UVs, normals, indices) of an object as raw bytes: float32 x3, float32 x2, float32 x3, "
+			"uint32. In the object's own space. UVs or normals are empty when the mesh has none.")
+		.def("object_material",		&PyRenderer::ObjectMaterial,Py::arg("index"),
 			"(name, has its own, two sided, [slot has a texture] x6) of the material the object is drawn with. "
 			"Slots: diffuse, normal, specular, metalness, roughness, ambient occlusion.")
 		.def("catalog_materials",	&PyRenderer::CatalogMaterials,
 			"The materials found on disk as (name, folder of the maps, lone colour map, loaded index or -1)")
-		.def("assign_material",		&PyRenderer::AssignMaterial,py::arg("index"), py::arg("catalog_index"),
+		.def("assign_material",		&PyRenderer::AssignMaterial,Py::arg("index"), Py::arg("catalog_index"),
 			"Has the object wear the catalog material from the next frame on, -1 for the default one")
-		.def("assign_material_at",	&PyRenderer::AssignMaterialAt, py::arg("catalog_index"), py::arg("at"),
+		.def("assign_material_at",	&PyRenderer::AssignMaterialAt, Py::arg("catalog_index"), Py::arg("at"),
 			"The object under the pixel (x, y) of the view wears the material and is selected, from the next frame on")
 
 		// Settings
-		.def_property_readonly("gizmo",		&PyRenderer::GetGizmoSettings,		py::return_value_policy::reference_internal)
-		.def_property_readonly("selection",	&PyRenderer::GetSelectionSettingsRef,	py::return_value_policy::reference_internal)
-		.def_property_readonly("tangent_frame",	&PyRenderer::GetTangentFrameSettingsRef,	py::return_value_policy::reference_internal)
-		.def_property_readonly("axes",		&PyRenderer::GetAxisSettingsRef,		py::return_value_policy::reference_internal)
+		.def_property_readonly("gizmo",		&PyRenderer::GetGizmoSettings,		Py::return_value_policy::reference_internal)
+		.def_property_readonly("selection",	&PyRenderer::GetSelectionSettingsRef,	Py::return_value_policy::reference_internal)
+		.def_property_readonly("tangent_frame",	&PyRenderer::GetTangentFrameSettingsRef,	Py::return_value_policy::reference_internal)
+		.def_property_readonly("axes",		&PyRenderer::GetAxisSettingsRef,		Py::return_value_policy::reference_internal)
 
 		// Debug overlay | Only for a renderer made with debug_ui=True, whose window messages the host
 		// forwards. Without a UI they report false.
@@ -628,7 +628,7 @@ PYBIND11_MODULE(dxi, m)
 			{
 				return DebugUI::HandleWindowMessage(reinterpret_cast<HWND>(Hwnd), Message, static_cast<WPARAM>(WParam), static_cast<LPARAM>(LParam));
 			},
-			py::arg("hwnd"), py::arg("message"), py::arg("wparam"), py::arg("lparam"))
+			Py::arg("hwnd"), Py::arg("message"), Py::arg("wparam"), Py::arg("lparam"))
 		.def_static("wants_mouse",		&DebugUI::WantsMouse)
 		.def_static("wants_keyboard",	&DebugUI::WantsKeyboard);
 }

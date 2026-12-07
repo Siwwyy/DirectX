@@ -2,7 +2,6 @@
 
 #include "ShadowAtlas.h"
 
-// Namespaces
 using namespace Helpers;
 
 // Nothing occludes until something is drawn, so an untouched face has to read as "the

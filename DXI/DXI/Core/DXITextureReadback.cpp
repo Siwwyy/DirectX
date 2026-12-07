@@ -4,7 +4,6 @@
 
 #include <DirectXPackedVector.h>
 
-// Namespaces
 using namespace Helpers;
 
 namespace

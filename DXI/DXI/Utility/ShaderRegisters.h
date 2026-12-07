@@ -7,7 +7,7 @@
 
 // Which register holds what. A per root signature namespace, so two passes may both use b1,
 // but they are assigned by meaning rather than packed: LightPass starts at b1 because it has
-// no per object data. shaders/ShaderRegisters.hlsl mirrors these, Verify() below says so.
+// no per object data. shaders/ShaderRegisters.hlsl mirrors these, so change both together.
 namespace ShaderRegister
 {
 	// b | Constant buffers, numbered by how often the contents change

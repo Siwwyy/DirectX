@@ -87,7 +87,6 @@ public:
 	_NODISCARD static bool WantsMouse();
 	_NODISCARD static bool WantsKeyboard();
 
-	// Getters
 	_NODISCARD FORCEINLINE bool IsInitialized() const noexcept
 	{
 		return FontHeap != nullptr;

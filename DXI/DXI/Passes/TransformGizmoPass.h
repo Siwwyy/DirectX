@@ -28,13 +28,9 @@ class TransformGizmoPass : public PassBase
 
 public:
 
-	// Ctors & DCtor
 	TransformGizmoPass();
 	~TransformGizmoPass() = default;
 
-	/**
-	 * Init
-	 */
 	HRESULT Init(DXDevice* Device, DXGraphicsCommandList* CommandList) noexcept override;
 
 	/**

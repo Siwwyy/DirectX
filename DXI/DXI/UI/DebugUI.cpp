@@ -15,13 +15,12 @@
 #include "imgui_impl_dx12.h"
 // DXIDevice.h comes in with DebugUI.h, which needs it for the Init signature
 
-// Namespaces
 using namespace Helpers;
 
 /**
  * Declared by the Win32 backend for exactly this, forwarding messages into ImGui
  */
-extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam);
 
 namespace
 {
@@ -163,7 +162,6 @@ void DebugUI::DrawPrimitiveProperties(Primitive& Primitive,
 		MaterialPtrs.emplace_back(Candidate.get());
 	}
 
-	// Which of them this primitive is currently using
 	int CurrentMaterial = 0;
 	for (int MaterialIdx = 0; MaterialIdx < static_cast<int>(MaterialPtrs.size()); ++MaterialIdx)
 	{
@@ -230,7 +228,6 @@ void DebugUI::DrawLightProperties(LightBase& Light)
 		Light.SetSpecularScale(SpecularScale);
 	}
 
-	// The rest depends on what kind of light it is
 	switch (Light.GetLightType())
 	{
 	case LightType::Directional:
@@ -552,7 +549,7 @@ void DebugUI::Draw(Camera& Camera,
 		return;
 	}
 
-	// 5 | Frame rate. ImGui keeps its own running average, the engine counter comes from
+	// Frame rate. ImGui keeps its own running average, the engine counter comes from
 	// StepTimer, so both are shown rather than picking one to trust.
 	if (ImGui::CollapsingHeader("Frame", ImGuiTreeNodeFlags_DefaultOpen))
 	{
@@ -599,12 +596,12 @@ void DebugUI::Draw(Camera& Camera,
 		{
 			"Off",
 			"UV density (length of ddx and ddy)",
-			"ddx(uv) raw, signed",
-			"ddy(uv) raw, signed",
+			"ddx(UV) raw, signed",
+			"ddy(UV) raw, signed",
 			"Mip level (texel density)",
 			"World derivatives (fwidth of position)",
 			"Normal length error (|length - 1|)",
-			"Velocity (uv motion since last frame)"
+			"Velocity (UV motion since last frame)"
 		};
 		static_assert(IM_ARRAYSIZE(ModeNames) == static_cast<int>(BasePassDebugMode::Count),
 						"Every BasePassDebugMode needs a label in the panel");
@@ -619,7 +616,7 @@ void DebugUI::Draw(Camera& Camera,
 		switch (BasePassDebug)
 		{
 		case BasePassDebugMode::UVDensity:
-			ImGui::TextWrapped("Red is how far the uv travels per pixel horizontally, green vertically. Bright means a lot of texture in few pixels, a red or green tint means it is stretched along that axis.");
+			ImGui::TextWrapped("Red is how far the UV travels per pixel horizontally, green vertically. Bright means a lot of texture in few pixels, a red or green tint means it is stretched along that axis.");
 			break;
 		case BasePassDebugMode::UVDerivativeDdx:
 		case BasePassDebugMode::UVDerivativeDdy:
@@ -635,7 +632,7 @@ void DebugUI::Draw(Camera& Camera,
 			ImGui::TextWrapped("How far the interpolated vertex normal falls short of unit length, before the pixel shader renormalizes it. Interpolating two unit vectors shortens the result, worst midway between them and worst of all across a wide angle, so flat faces are black and curved surfaces light up. Amplified 10x.");
 			break;
 		case BasePassDebugMode::Velocity:
-			ImGui::TextWrapped("Where each pixel was last frame, red for horizontal motion and green for vertical, biased around mid grey so the sign shows. A still camera over a still scene is flat grey, so any colour at all means something moved. Amplified 20x, a uv step is small.");
+			ImGui::TextWrapped("Where each pixel was last frame, red for horizontal motion and green for vertical, biased around mid grey so the sign shows. A still camera over a still scene is flat grey, so any colour at all means something moved. Amplified 20x, a UV step is small.");
 			break;
 		default:
 			ImGui::TextDisabled("Materials rendered normally");
@@ -767,7 +764,6 @@ void DebugUI::Draw(Camera& Camera,
 								AxisGizmoSettings::MAX_HEAD_SIZE,
 								"%.0f px");
 
-			// Ctrl click types a value in, and that skips the slider's own limits
 			AxisGizmo.AxisLength		= std::clamp(AxisGizmo.AxisLength, AxisGizmoSettings::MIN_AXIS_LENGTH, AxisGizmoSettings::MAX_AXIS_LENGTH);
 			AxisGizmo.LineThickness		= std::clamp(AxisGizmo.LineThickness, AxisGizmoSettings::MIN_LINE_THICKNESS, AxisGizmoSettings::MAX_LINE_THICKNESS);
 			AxisGizmo.HeadSize			= std::clamp(AxisGizmo.HeadSize, AxisGizmoSettings::MIN_HEAD_SIZE, AxisGizmoSettings::MAX_HEAD_SIZE);
@@ -807,7 +803,6 @@ void DebugUI::Draw(Camera& Camera,
 		ImGui::SliderFloat("Move snap", &TransformGizmoConfig.MoveSnap, 0.01f, 5.f, "%.2f units", ImGuiSliderFlags_Logarithmic);
 		ImGui::SliderFloat("Rotate snap", &TransformGizmoConfig.RotateSnap, 1.f, 90.f, "%.0f deg");
 
-		// Ctrl click types a value in, and that skips the slider's own limits
 		TransformGizmoConfig.Size			= std::clamp(TransformGizmoConfig.Size, TransformGizmoSettings::MIN_SIZE, TransformGizmoSettings::MAX_SIZE);
 		TransformGizmoConfig.LineThickness	= std::clamp(TransformGizmoConfig.LineThickness, TransformGizmoSettings::MIN_LINE_THICKNESS, TransformGizmoSettings::MAX_LINE_THICKNESS);
 		TransformGizmoConfig.HeadSize		= std::clamp(TransformGizmoConfig.HeadSize, TransformGizmoSettings::MIN_HEAD_SIZE, TransformGizmoSettings::MAX_HEAD_SIZE);
@@ -841,7 +836,6 @@ void DebugUI::Draw(Camera& Camera,
 		ImGui::TextWrapped("Left click an object to select it, left click empty space to deselect. Drag an arrow to move along that axis, drag a ring to turn about it. 1 selects move, 2 selects rotate, Esc deselects, hold Ctrl while dragging to snap.");
 	}
 
-	// 2 | Camera
 	if (ImGui::CollapsingHeader("Camera", ImGuiTreeNodeFlags_DefaultOpen))
 	{
 		const auto& Position = Camera.GetPosition();
@@ -867,7 +861,6 @@ void DebugUI::Draw(Camera& Camera,
 		}
 	}
 
-	// 1 | Projection matrix
 	if (ImGui::CollapsingHeader("Projection Matrix", ImGuiTreeNodeFlags_DefaultOpen))
 	{
 		XMFLOAT4X4 ProjMat;
@@ -891,7 +884,7 @@ void DebugUI::Draw(Camera& Camera,
 		DrawSpawnPanel(Catalog, Primitives.size(), Lights.size());
 	}
 
-	// 3 and 4 | Pick an object out of the scene and look at where it is, in world space
+	// Pick an object out of the scene and look at where it is, in world space
 	// and all the way through to normalized device coordinates
 	if (ImGui::CollapsingHeader("Objects", ImGuiTreeNodeFlags_DefaultOpen))
 	{

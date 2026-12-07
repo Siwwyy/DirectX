@@ -1,6 +1,5 @@
 #include "Camera.h"
 
-// Global Constants
 static constexpr bool LHCameraCoordinateSystem = true;
 
 // Where the camera starts out, and what Reset() puts it back to. A yaw of 90 degrees is
@@ -47,11 +46,9 @@ Camera::Camera(UINT ScreenWidth, UINT ScreenHeight)
 		[0, 0, b, 0]
 	*/
 
-	// build projection and view matrix
 	// TODO | DO REVERSE Z PROJECTION MATRIX
 	XMStoreFloat4x4(&CameraMatrices.ProjMat, MakeProjection(ScreenWidth, ScreenHeight));
 
-	//// set starting camera state
 	CameraMatrices.Position		= INITIAL_POSITION;
 	CameraMatrices.Direction	= XMFLOAT4(0.0f, 0.0f, 1.0f, 1.0f);	// what INITIAL_YAW works out to
 	CameraMatrices.Up			= XMFLOAT4(0.0f, 1.0f, 0.0f, 1.0f);
@@ -68,7 +65,6 @@ Camera::Camera(UINT ScreenWidth, UINT ScreenHeight)
 									XMLoadFloat4(&CameraMatrices.Up));			// Up
 	}
 
-	// Store View Mat
 	XMStoreFloat4x4(&CameraMatrices.ViewMat, Matrix);
 
 	// Starts the previous frame equal to this one, so a camera that has only just been
@@ -113,48 +109,48 @@ void Camera::Update(float ElapsedSeconds) noexcept
 	//////////////////////////////////////////////////////////////
 	// Movement
 	//////////////////////////////////////////////////////////////
-	if (KeysPressed.a)
+	if (KeysPressed.A)
 	{
 		// cameraPos -= glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
 		//const auto NormalizedCrossProduct	= XMVector3Normalize(XMVector3Cross(XMLoadFloat4(&CameraMatrices.Direction), XMLoadFloat4(&CameraMatrices.Up)));	// glm::normalize(glm::cross(cameraFront, cameraUp))
-		const auto MulResult				= XMVectorMultiply(XMLoadFloat4(&CameraMatrices.Right), MovementVector);											// normalized_cross * cameraSpeed;
-		const auto FinalPos					= XMVectorSubtract(XMLoadFloat4(&CameraMatrices.Position), MulResult);												// Pos -= MulResult
+		const auto MulResult				= XMVectorMultiply(XMLoadFloat4(&CameraMatrices.Right), MovementVector);
+		const auto FinalPos					= XMVectorSubtract(XMLoadFloat4(&CameraMatrices.Position), MulResult);
 		XMStoreFloat4(&CameraMatrices.Position, FinalPos);
 	}
-	if (KeysPressed.d)
+	if (KeysPressed.D)
 	{
 		// cameraPos += glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
 		//const auto NormalizedCrossProduct	= XMVector3Normalize(XMVector3Cross(XMLoadFloat4(&CameraMatrices.Direction), XMLoadFloat4(&CameraMatrices.Up)));	// glm::normalize(glm::cross(cameraFront, cameraUp))
-		const auto MulResult				= XMVectorMultiply(XMLoadFloat4(&CameraMatrices.Right), MovementVector);											// normalized_cross * cameraSpeed;
-		const auto FinalPos					= XMVectorAdd(XMLoadFloat4(&CameraMatrices.Position), MulResult);													// Pos -= MulResult
+		const auto MulResult				= XMVectorMultiply(XMLoadFloat4(&CameraMatrices.Right), MovementVector);
+		const auto FinalPos					= XMVectorAdd(XMLoadFloat4(&CameraMatrices.Position), MulResult);
 		XMStoreFloat4(&CameraMatrices.Position, FinalPos);
 	}
-	if (KeysPressed.w)
+	if (KeysPressed.W)
 	{
 		// cameraPos += cameraSpeed * cameraFront;
-		const auto MulResult		= XMVectorMultiply(XMLoadFloat4(&CameraMatrices.Direction), MovementVector);		// cameraSpeed * cameraFront;
-		const auto FinalPos			= XMVectorAdd(XMLoadFloat4(&CameraMatrices.Position), MulResult);					// Pos += MulResult
+		const auto MulResult		= XMVectorMultiply(XMLoadFloat4(&CameraMatrices.Direction), MovementVector);
+		const auto FinalPos			= XMVectorAdd(XMLoadFloat4(&CameraMatrices.Position), MulResult);
 		XMStoreFloat4(&CameraMatrices.Position, FinalPos);
 	}
-	if (KeysPressed.s)
+	if (KeysPressed.S)
 	{
 		// cameraPos -= cameraSpeed * cameraFront;
-		const auto MulResult		= XMVectorMultiply(XMLoadFloat4(&CameraMatrices.Direction), MovementVector);		// cameraSpeed * cameraFront;
-		const auto FinalPos			= XMVectorSubtract(XMLoadFloat4(&CameraMatrices.Position), MulResult);				// Pos -= MulResult
+		const auto MulResult		= XMVectorMultiply(XMLoadFloat4(&CameraMatrices.Direction), MovementVector);
+		const auto FinalPos			= XMVectorSubtract(XMLoadFloat4(&CameraMatrices.Position), MulResult);
 		XMStoreFloat4(&CameraMatrices.Position, FinalPos);
 	}
 
 	//////////////////////////////////////////////////////////////
 	// Rotation
 	//////////////////////////////////////////////////////////////
-	if (KeysPressed.left)
-		Yaw += 1.0f;	//yaw
-	if (KeysPressed.right)
-		Yaw -= 1.0f;	//yaw
-	if (KeysPressed.up)
-		Pitch += 1.0f;	//pitch
-	if (KeysPressed.down)
-		Pitch -= 1.0f;	//pitch
+	if (KeysPressed.Left)
+		Yaw += 1.0f;
+	if (KeysPressed.Right)
+		Yaw -= 1.0f;
+	if (KeysPressed.Up)
+		Pitch += 1.0f;
+	if (KeysPressed.Down)
+		Pitch -= 1.0f;
 
 	// Make sure to do not make a turn around
 	if (Pitch > 89.0f)
@@ -183,14 +179,12 @@ void Camera::Update(float ElapsedSeconds) noexcept
 	N.y = sinf(RotXYZW.x);
 	N.z = sinf(RotXYZW.y) * cosf(RotXYZW.x);
 
-	// Normalize
 	XMStoreFloat4(&V, XMVector3Normalize(XMLoadFloat4(&CameraMatrices.Up)));
 
 	// Calculate right vector | Has to follow the rotation above. Crossing against the
 	// direction from the previous frame leaves strafing trailing the view by a frame.
 	XMStoreFloat4(&U, XMVector3Normalize(XMVector3Cross(XMLoadFloat4(&V), XMLoadFloat4(&N))));
 
-	// Store NVU vectors
 	XMStoreFloat4(&CameraMatrices.Direction, XMLoadFloat4(&N));
 	XMStoreFloat4(&CameraMatrices.Up, XMLoadFloat4(&V));
 	XMStoreFloat4(&CameraMatrices.Right, XMLoadFloat4(&U));
@@ -200,7 +194,6 @@ void Camera::Update(float ElapsedSeconds) noexcept
 	DXLOG("Rot X %f | Y %f\n", Pitch, Yaw)
 #endif
 
-	// Create Matrix LH or RH
 	auto Matrix = XMMatrixLookToLH(	XMLoadFloat4(&CameraMatrices.Position),		//	Pos
 									XMLoadFloat4(&CameraMatrices.Direction),	// Dir/LookAt/Target
 									XMLoadFloat4(&CameraMatrices.Up));			// Up
@@ -211,37 +204,36 @@ void Camera::Update(float ElapsedSeconds) noexcept
 									XMLoadFloat4(&CameraMatrices.Up));			// Up
 	}
 
-	// Store View Mat
 	XMStoreFloat4x4(&CameraMatrices.ViewMat, Matrix);
 }
 
-void Camera::OnKeyDown(WPARAM key)
+void Camera::OnKeyDown(WPARAM Key)
 {
-	switch (key)
+	switch (Key)
 	{
 	case 'W':
-		KeysPressed.w = true;
+		KeysPressed.W = true;
 		break;
 	case 'A':
-		KeysPressed.a = true;
+		KeysPressed.A = true;
 		break;
 	case 'S':
-		KeysPressed.s = true;
+		KeysPressed.S = true;
 		break;
 	case 'D':
-		KeysPressed.d = true;
+		KeysPressed.D = true;
 		break;
 	case VK_LEFT:
-		KeysPressed.left = true;
+		KeysPressed.Left = true;
 		break;
 	case VK_RIGHT:
-		KeysPressed.right = true;
+		KeysPressed.Right = true;
 		break;
 	case VK_UP:
-		KeysPressed.up = true;
+		KeysPressed.Up = true;
 		break;
 	case VK_DOWN:
-		KeysPressed.down = true;
+		KeysPressed.Down = true;
 		break;
 	//case VK_ESCAPE:
 	//	Reset();
@@ -258,72 +250,67 @@ void Camera::OnMouseMove(const int DeltaX, const int DeltaY) noexcept
 	Pitch	-= static_cast<float>(DeltaY) * MouseSensitivity;
 }
 
-void Camera::OnKeyUp(WPARAM key)
+void Camera::OnKeyUp(WPARAM Key)
 {
-	switch (key)
+	switch (Key)
 	{
 	case 'W':
-		KeysPressed.w = false;
+		KeysPressed.W = false;
 		break;
 	case 'A':
-		KeysPressed.a = false;
+		KeysPressed.A = false;
 		break;
 	case 'S':
-		KeysPressed.s = false;
+		KeysPressed.S = false;
 		break;
 	case 'D':
-		KeysPressed.d = false;
+		KeysPressed.D = false;
 		break;
 	case VK_LEFT:
-		KeysPressed.left = false;
+		KeysPressed.Left = false;
 		break;
 	case VK_RIGHT:
-		KeysPressed.right = false;
+		KeysPressed.Right = false;
 		break;
 	case VK_UP:
-		KeysPressed.up = false;
+		KeysPressed.Up = false;
 		break;
 	case VK_DOWN:
-		KeysPressed.down = false;
+		KeysPressed.Down = false;
 		break;
 	}
 }
 
-// overload "<<"
-std::ostream& XM_CALLCONV operator<<(std::ostream& os, FXMVECTOR v)
+std::ostream& XM_CALLCONV operator<<(std::ostream& Os, FXMVECTOR v)
 {
-	XMFLOAT4 dest;
-	XMStoreFloat4(&dest, v);
+	XMFLOAT4 Dest;
+	XMStoreFloat4(&Dest, v);
 
-	os << "(" << dest.x << ", " << dest.y << ", " << dest.z << ", " << dest.w << ")";
-	return os;
+	Os << "(" << Dest.x << ", " << Dest.y << ", " << Dest.z << ", " << Dest.w << ")";
+	return Os;
 }
 
-std::ostream& XM_CALLCONV operator<<(std::ostream& os, FXMMATRIX m)
+std::ostream& XM_CALLCONV operator<<(std::ostream& Os, FXMMATRIX m)
 {
-	for (int x = 0; x < 4; ++x)
+	for (int Index = 0; Index < 4; ++Index)
 	{
-		os << XMVectorGetX(m.r[x]) << "\t";
-		os << XMVectorGetY(m.r[x]) << "\t";
-		os << XMVectorGetZ(m.r[x]) << "\t";
-		os << XMVectorGetW(m.r[x]) << "\t";
-		os << std::endl;
+		Os << XMVectorGetX(m.r[Index]) << "\t";
+		Os << XMVectorGetY(m.r[Index]) << "\t";
+		Os << XMVectorGetZ(m.r[Index]) << "\t";
+		Os << XMVectorGetW(m.r[Index]) << "\t";
+		Os << std::endl;
 	}
 
-	return os;
+	return Os;
 }
 
 void Camera::ConstructViewMatrix(const XMFLOAT4 Pos, const XMFLOAT4 Dir, const XMFLOAT4 Up, const XMFLOAT4 RotXYZW)
 {
-	// U V N
-	// U -> Right vector
-	// N -> Direction/Target vector
-	// V -> Up vector
+	// U V N, same meaning as in Update()
 	auto U = XMFLOAT4{};
 	auto V = XMFLOAT4{};
 	auto N = XMFLOAT4{};
 
-	// Normalize
 	XMStoreFloat4(&N, XMVector3Normalize(XMLoadFloat4(&Dir)));
 	XMStoreFloat4(&V, XMVector3Normalize(XMLoadFloat4(&Up)));
 

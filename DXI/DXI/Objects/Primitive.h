@@ -11,7 +11,6 @@
 // FWD
 class Material;
 
-// Primitive class
 class Primitive
 {
 	DISABLE_COPY(Primitive)
@@ -25,9 +24,6 @@ public:
 			const XMFLOAT3 InitScale);
 	virtual ~Primitive() = default;
 
-	/**
-	 * Init
-	 */
 	virtual HRESULT Init(DXDevice* Device, DXGraphicsCommandList* CommandList);
 
 	// Setters
@@ -50,7 +46,7 @@ public:
 		DefaultMaterial = InDefaultMaterial;
 	}
 
-	// Main Transform of pritmitive | Nudges position and rotation, replaces scale
+	// Main Transform of primitive | Nudges position and rotation, replaces scale
 	void SetTransform(const XMFLOAT3 TranslateTransform	= DX_IDENTITY_TRANSLATE3,
 				      const XMFLOAT3 RotateTransform	= DX_IDENTITY_ROTATE3,
 				      const XMFLOAT3 ScaleTransform		= DX_IDENTITY_SCALE3);
@@ -128,10 +124,8 @@ public:
 		return false;
 	}
 
-	// D3D12 Vertex data
 	VertexFactory				VertexFactory;
 
-	// D3D12 Index buffer data
 	ComPtr<DXResource>			IndexBufferUpload;
 	ComPtr<DXResource>			IndexBuffer;
 	D3D12_INDEX_BUFFER_VIEW		IndexBufferView;
@@ -149,10 +143,8 @@ public:
 
 private:
 
-	// Matrices
 	ObjectMatrices				Matrices;
 
-	// Number of indices
 	UINT						NumIndices;
 
 	// Material of the primitive, not owned here. Null means use the default below.

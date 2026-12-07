@@ -6,36 +6,32 @@
 
 TransformGizmoPass::TransformGizmoPass()
 {
-	// Shaders compilation
 	DXShaderDefines<1> ShaderDefines;
 	ShaderDefines.AddDefine({ L"TRANSFORM_GIZMO_PASS", L"1" });
 
 	const DXIPATHS::FilePath VertexShaderPath = DXIPATHS::GetShaderDir / L"TransformGizmoPass" / L"vertex_shader.hlsl";
 	const DXIPATHS::FilePath PixelShaderPath = DXIPATHS::GetShaderDir / L"TransformGizmoPass" / L"pixel_shader.hlsl";
 
-	std::vector<LPCWSTR> arguments;
-	// String arguments
-	arguments.push_back(L"-Werror");
-	arguments.push_back(L"-Wconversion");
-	// Defines arguments
-	arguments.push_back(DXC_ARG_ALL_RESOURCES_BOUND);
+	std::vector<LPCWSTR> Arguments;
+	Arguments.push_back(L"-Werror");
+	Arguments.push_back(L"-Wconversion");
+	Arguments.push_back(DXC_ARG_ALL_RESOURCES_BOUND);
 #if DEBUG_MODE
-	arguments.push_back(DXC_ARG_SKIP_OPTIMIZATIONS);	//-Od
-	arguments.push_back(DXC_ARG_WARNINGS_ARE_ERRORS);	//-WX
-	arguments.push_back(DXC_ARG_DEBUG);					//-Zi
+	Arguments.push_back(DXC_ARG_SKIP_OPTIMIZATIONS);	//-Od
+	Arguments.push_back(DXC_ARG_WARNINGS_ARE_ERRORS);	//-WX
+	Arguments.push_back(DXC_ARG_DEBUG);					//-Zi
 #else
-	arguments.push_back(DXC_ARG_OPTIMIZATION_LEVEL3);	//
+	Arguments.push_back(DXC_ARG_OPTIMIZATION_LEVEL3);
 #endif
 
-	PSO.VertexShaderBlob	= GShaderCompiler.CompileShader(VertexShaderPath, L"main", L"vs_6_0", arguments, &ShaderDefines);
-	PSO.PixelShaderBlob		= GShaderCompiler.CompileShader(PixelShaderPath, L"main", L"ps_6_0", arguments, &ShaderDefines);
+	PSO.VertexShaderBlob	= GShaderCompiler.CompileShader(VertexShaderPath, L"main", L"vs_6_0", Arguments, &ShaderDefines);
+	PSO.PixelShaderBlob		= GShaderCompiler.CompileShader(PixelShaderPath, L"main", L"ps_6_0", Arguments, &ShaderDefines);
 }
 
 HRESULT TransformGizmoPass::Init(DXDevice * Device, DXGraphicsCommandList * CommandList) noexcept
 {
-	HRESULT hr = S_OK;
+	HRESULT Hr = S_OK;
 
-	// Namespaces
 	using namespace Helpers;
 
 	// Setup Root Signature | The one parameter is the view, the handles belong to no object
@@ -72,11 +68,9 @@ HRESULT TransformGizmoPass::Init(DXDevice * Device, DXGraphicsCommandList * Comm
 	PSO.RenderTargetFormats.push_back(DXISwapChain::GetFormat());
 	PSO.SampleDesc						= SAMPLER_HELPER::CreateSampler(1, 0);
 
-	// Setup PSO
 	PSO.SetupPSO(Device);
 
-	// Return
-	return hr;
+	return Hr;
 }
 
 void TransformGizmoPass::RenderGizmo(DXGraphicsCommandList * const CommandList, const TransformMode Mode) noexcept

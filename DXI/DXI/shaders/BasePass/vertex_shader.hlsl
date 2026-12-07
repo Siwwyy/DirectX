@@ -10,7 +10,7 @@ PSInput main(VSInput Input)
 {
     PSInput Output;
 
-    //if Input.Position is not surrounded by float4, then WorldViewProjectionMat4x4 is truncated to float3x4...
+    //if Input.Position is not surrounded by float4, then WorldToClip is truncated to float3x4...
     Output.Position             = mul(Input.Position, WorldToClip);
     Output.UV                   = Input.UV;
 

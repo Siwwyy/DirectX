@@ -2,7 +2,6 @@
 
 #include "GBuffer.h"
 
-// Namespaces
 using namespace Helpers;
 
 // Background of the scene. Albedo is cleared to it so pixels without geometry
@@ -33,7 +32,7 @@ DXGI_FORMAT GBuffer::GetFormat(const GBufferTarget Target)
 	case GBufferTarget::Normal:			return DXGI_FORMAT::DXGI_FORMAT_R16G16B16A16_FLOAT;		// signed, so it needs a float format | maybe change to DXGI_FORMAT_R32G32B32A32_FLOAT for better precision
 	case GBufferTarget::WorldPosition:	return DXGI_FORMAT::DXGI_FORMAT_R32G32B32A32_FLOAT;		// full precision, positions leave the unit range
 	case GBufferTarget::MaterialParams:	return DXGI_FORMAT::DXGI_FORMAT_R8G8B8A8_UNORM;			// three factors in the unit range
-	case GBufferTarget::Velocity:		return DXGI_FORMAT::DXGI_FORMAT_R16G16_FLOAT;			// signed, and a uv step is small, so half precision is ample
+	case GBufferTarget::Velocity:		return DXGI_FORMAT::DXGI_FORMAT_R16G16_FLOAT;			// signed, and a UV step is small, so half precision is ample
 	default:							return DXGI_FORMAT::DXGI_FORMAT_UNKNOWN;
 	}
 }
@@ -77,14 +76,13 @@ void GBuffer::Init(DXDevice * Device, const UINT Width, const UINT Height)
 
 		ThrowIfFailed(Device->CreateCommittedResource(
 			&DX_HEAP_PROPERTY_DEFAULT,	// a default heap, the GPU is the only one touching these
-			D3D12_HEAP_FLAG_NONE,		// no flags
-			&TargetDesc,				// the description of the target
+			D3D12_HEAP_FLAG_NONE,
+			&TargetDesc,
 			CurrentState,				// starts out sampleable, BasePass flips it to render target
 			&ClearValue,				// value Clear() writes
 			IID_PPV_ARGS(&Targets[TargetIdx])));
 		Targets[TargetIdx]->SetName((std::wstring(L"G-Buffer ") + ToString(Target)).c_str());
 
-		// Render target view
 		Device->CreateRenderTargetView(Targets[TargetIdx].Get(), nullptr, GetRtvHandle(Target));
 	}
 }

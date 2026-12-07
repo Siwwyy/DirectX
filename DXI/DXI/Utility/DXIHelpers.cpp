@@ -3,7 +3,6 @@
 
 #include "DXIHelpers.h"
 
-// Using namespaces
 using Helpers::ThrowIfFailed;
 using Helpers::RootParamHelper;
 using Helpers::CommandListDesc;
@@ -12,16 +11,14 @@ using Helpers::CommandListDesc;
  ****** HELPER STRUCTS *****
  ***************************/
 
-// Vertex Helper
 Helpers::VERTEX_HELPER::VERTEX_HELPER(DXDevice * Device, const UINT VertexBufferSize, D3D12_HEAP_PROPERTIES HEAP_PROPERTY, D3D12_RESOURCE_STATES RESOURCE_STATE, LPCWSTR Name)
 {
-	// Create vertex buffer
 	const auto VertexBufferDesc = CD3DX12_RESOURCE_DESC::Buffer(VertexBufferSize); // TODO CALCULATE ALIGNMENT TO 64KB?? No, for placed resources, committed resources creates implicit heap
 	ThrowIfFailed(Device->CreateCommittedResource(
-		&HEAP_PROPERTY,								        // a default heap
+		&HEAP_PROPERTY,
 		D3D12_HEAP_FLAG_NONE,								// no flags | TODO MAKE FLAGS IN FUTURE
-		&VertexBufferDesc,									// resource description for a buffer
-		RESOURCE_STATE,										// we will start this heap in the copy destination state since we will copy data from the upload heap to this heap
+		&VertexBufferDesc,
+		RESOURCE_STATE,										// initial state, chosen by the caller. Data is copied in from an upload heap afterwards
 		nullptr,											// optimized clear value must be null for this type of resource. used for render targets and depth/stencil buffers
 		IID_PPV_ARGS(&VertexBuffer)));
 	NAME_D3D12_OBJECT(VertexBuffer, Name);
@@ -43,17 +40,15 @@ D3D12_VERTEX_BUFFER_VIEW Helpers::VERTEX_HELPER::CreateView(const UINT StrideInB
 	return VertexBufferView;
 }
 
-// Index helper
 Helpers::INDEX_HELPER::INDEX_HELPER(DXDevice * Device, const UINT IndexBufferSize, D3D12_HEAP_PROPERTIES HEAP_PROPERTY, D3D12_RESOURCE_STATES RESOURCE_STATE, LPCWSTR Name)
 {
-	// create default heap to hold index buffer
 	const auto IndexBufferDesc = CD3DX12_RESOURCE_DESC::Buffer(IndexBufferSize);
 	ThrowIfFailed(Device->CreateCommittedResource(
-		&HEAP_PROPERTY,								// a default heap
-		D3D12_HEAP_FLAG_NONE,						// no flags
-		&IndexBufferDesc,							// resource description for a buffer
-		RESOURCE_STATE,								// start in the copy destination state
-		nullptr,									// optimized clear value must be null for this type of resource
+		&HEAP_PROPERTY,
+		D3D12_HEAP_FLAG_NONE,
+		&IndexBufferDesc,
+		RESOURCE_STATE,
+		nullptr,
 		IID_PPV_ARGS(&IndexBuffer)));
 	NAME_D3D12_OBJECT(IndexBuffer, Name);
 }
@@ -65,11 +60,10 @@ D3D12_INDEX_BUFFER_VIEW Helpers::INDEX_HELPER::CreateView(const UINT SizeInBytes
 		DXASSERT(false, "IndexBuffer can not be empty");
 		return D3D12_INDEX_BUFFER_VIEW();
 	}
-	// create a index buffer view for the vertices. We get the GPU memory address to the index pointer using the GetGPUVirtualAddress() method later.
 	D3D12_INDEX_BUFFER_VIEW IndexBufferView;
 	ZeroMemory(&IndexBufferView, sizeof(IndexBufferView));
 	IndexBufferView.BufferLocation	= IndexBuffer->GetGPUVirtualAddress();
-	IndexBufferView.Format			= IndexFormat; // 32-bit unsigned integer (this is what a dword is, double word, a word is 2 bytes)
+	IndexBufferView.Format			= IndexFormat;
 	IndexBufferView.SizeInBytes		= SizeInBytes;
 	return IndexBufferView;
 }
@@ -79,45 +73,44 @@ D3D12_INDEX_BUFFER_VIEW Helpers::INDEX_HELPER::CreateView(const UINT SizeInBytes
  ******** FUNCTIONS ********
  ***************************/
 
-ComPtr<IDXGIAdapter1> Helpers::GetAdapter(ComPtr<IDXGIFactory1> pFactory, D3D_FEATURE_LEVEL deviceFeatureLevel, bool useWarpAdapter,
-	bool requestHighPerformanceAdapter)
+ComPtr<IDXGIAdapter1> Helpers::GetAdapter(ComPtr<IDXGIFactory1> pFactory, D3D_FEATURE_LEVEL DeviceFeatureLevel, bool UseWarpAdapter,
+	bool RequestHighPerformanceAdapter)
 {
-	//If user specifies to use warp adapter, lets return it immediately
-	if (useWarpAdapter)
+	if (UseWarpAdapter)
 	{
-		ComPtr<IDXGIAdapter1> warpAdapter;
-		ComPtr<IDXGIFactory4> tempFactory4;
-		ThrowIfFailed(tempFactory4.As(&pFactory)); //check if conversion to other Interface is correct
-		ThrowIfFailed(tempFactory4->EnumWarpAdapter(IID_PPV_ARGS(&warpAdapter)));
-		return warpAdapter;
+		ComPtr<IDXGIAdapter1> WarpAdapter;
+		ComPtr<IDXGIFactory4> TempFactory4;
+		ThrowIfFailed(TempFactory4.As(&pFactory)); //check if conversion to other Interface is correct
+		ThrowIfFailed(TempFactory4->EnumWarpAdapter(IID_PPV_ARGS(&WarpAdapter)));
+		return WarpAdapter;
 	}
 
-	ComPtr<IDXGIAdapter1> adapter;
-	ComPtr<IDXGIFactory6> factory6;
-	//Look for gpu based on requestHighPerformanceAdapter preferences
-	if (SUCCEEDED(pFactory->QueryInterface(IID_PPV_ARGS(&factory6))))
+	ComPtr<IDXGIAdapter1> Adapter;
+	ComPtr<IDXGIFactory6> Factory6;
+	//Look for gpu based on RequestHighPerformanceAdapter preferences
+	if (SUCCEEDED(pFactory->QueryInterface(IID_PPV_ARGS(&Factory6))))
 	{
 		for (
-			UINT adapterIndex = 0;
-			SUCCEEDED(factory6->EnumAdapterByGpuPreference(
-				adapterIndex,
-				requestHighPerformanceAdapter == true ? DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE : DXGI_GPU_PREFERENCE_UNSPECIFIED,
-				IID_PPV_ARGS(&adapter)));
-			++adapterIndex)
+			UINT AdapterIndex = 0;
+			SUCCEEDED(Factory6->EnumAdapterByGpuPreference(
+				AdapterIndex,
+				RequestHighPerformanceAdapter == true ? DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE : DXGI_GPU_PREFERENCE_UNSPECIFIED,
+				IID_PPV_ARGS(&Adapter)));
+			++AdapterIndex)
 		{
-			DXGI_ADAPTER_DESC1 desc;
-			adapter->GetDesc1(&desc);
+			DXGI_ADAPTER_DESC1 Desc;
+			Adapter->GetDesc1(&Desc);
 
-			if (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE)
+			if (Desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE)
 			{
 				// Don't select the Basic Render Driver adapter.
-				// If you want a software adapter, please specify useWarpAdapter to true
+				// If you want a software adapter, please specify UseWarpAdapter to true
 				continue;
 			}
 
 			// Check to see whether the adapter supports Direct3D 12, but don't create the
 			// actual device yet.
-			if (SUCCEEDED(D3D12CreateDevice(adapter.Get(), deviceFeatureLevel, __uuidof(ID3D12Device), nullptr)))
+			if (SUCCEEDED(D3D12CreateDevice(Adapter.Get(), DeviceFeatureLevel, __uuidof(ID3D12Device), nullptr)))
 			{
 				//it might raise exceptions! but it is ok, as nullptr is provided to D3D12CreateDevice!
 				break;
@@ -126,30 +119,26 @@ ComPtr<IDXGIAdapter1> Helpers::GetAdapter(ComPtr<IDXGIFactory1> pFactory, D3D_FE
 	}
 
 	//if we can not find adapter by its performance, look for first correct device
-	if (!adapter.Get())
+	if (!Adapter.Get())
 	{
-		for (UINT adapterIndex = 0; SUCCEEDED(pFactory->EnumAdapters1(adapterIndex, &adapter)); ++adapterIndex)
+		for (UINT AdapterIndex = 0; SUCCEEDED(pFactory->EnumAdapters1(AdapterIndex, &Adapter)); ++AdapterIndex)
 		{
-			DXGI_ADAPTER_DESC1 desc;
-			adapter->GetDesc1(&desc);
+			DXGI_ADAPTER_DESC1 Desc;
+			Adapter->GetDesc1(&Desc);
 
-			if (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE)
+			if (Desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE)
 			{
-				// Don't select the Basic Render Driver adapter.
-				// If you want a software adapter, pass in "/warp" on the command line.
 				continue;
 			}
 
-			// Check to see whether the adapter supports Direct3D 12, but don't create the
-			// actual device yet.
-			if (SUCCEEDED(D3D12CreateDevice(adapter.Get(), deviceFeatureLevel, __uuidof(ID3D12Device), nullptr)))
+			if (SUCCEEDED(D3D12CreateDevice(Adapter.Get(), DeviceFeatureLevel, __uuidof(ID3D12Device), nullptr)))
 			{
 				break;
 			}
 		}
 	}
 
-	return adapter;
+	return Adapter;
 }
 
 DXGraphicsCommandList* Helpers::CreateGraphicsCommandList(
@@ -158,24 +147,24 @@ DXGraphicsCommandList* Helpers::CreateGraphicsCommandList(
 	DXCommandAllocator * CommandAllocator,
 	DXPipelineState * PipelineState)
 {
-	DXGraphicsCommandList * commandList = nullptr;
+	DXGraphicsCommandList * CommandList = nullptr;
 
-	ThrowIfFailed(Device->CreateCommandList(CommandListDesc.NodeMask, CommandListDesc.Type, CommandAllocator, PipelineState, IID_PPV_ARGS(&commandList)));
+	ThrowIfFailed(Device->CreateCommandList(CommandListDesc.NodeMask, CommandListDesc.Type, CommandAllocator, PipelineState, IID_PPV_ARGS(&CommandList)));
 
-	return commandList;
+	return CommandList;
 }
 
 DXGraphicsCommandList1* Helpers::CreateGraphicsCommandList1(
 	DXDevice* const Device,
 	CommandListDesc CommandListDesc)
 {
-	DXGraphicsCommandList1 * commandList1 = nullptr;
-	DXDevice4* device4 = nullptr;	//Use Device4 to create a command list with closed state
+	DXGraphicsCommandList1 * CommandList1 = nullptr;
+	DXDevice4* Device4 = nullptr;	//Use Device4 to create a command list with closed state
 
-	Device->QueryInterface(IID_PPV_ARGS(&device4));	//Make device4 from device by quering the interface
-	ThrowIfFailed(device4->CreateCommandList1(CommandListDesc.NodeMask, CommandListDesc.Type, CommandListDesc.Flags, IID_PPV_ARGS(&commandList1)));
+	Device->QueryInterface(IID_PPV_ARGS(&Device4));
+	ThrowIfFailed(Device4->CreateCommandList1(CommandListDesc.NodeMask, CommandListDesc.Type, CommandListDesc.Flags, IID_PPV_ARGS(&CommandList1)));
 
-	return commandList1;
+	return CommandList1;
 }
 
 DXCommandQueue * Helpers::CreateCommandQueue(DXDevice * const Device, D3D12_COMMAND_QUEUE_DESC CommandQueueDesc)
@@ -187,19 +176,19 @@ DXCommandQueue * Helpers::CreateCommandQueue(DXDevice * const Device, D3D12_COMM
 
 D3D12_ROOT_CONSTANTS Helpers::CreateRootConstant(UINT RegisterSpace, UINT ShaderRegister, UINT Num32BitValues)
 {
-	D3D12_ROOT_CONSTANTS temp = {};
-	temp.RegisterSpace = RegisterSpace;
-	temp.ShaderRegister = ShaderRegister;
-	temp.Num32BitValues = Num32BitValues;
-	return temp; //RVO, no move needed (Probably)
+	D3D12_ROOT_CONSTANTS Temp = {};
+	Temp.RegisterSpace = RegisterSpace;
+	Temp.ShaderRegister = ShaderRegister;
+	Temp.Num32BitValues = Num32BitValues;
+	return Temp; //RVO, no move needed (Probably)
 }
 
 D3D12_ROOT_DESCRIPTOR Helpers::CreateRootDescriptor(UINT RegisterSpace, UINT ShaderRegister)
 {
-	D3D12_ROOT_DESCRIPTOR temp = {};
-	temp.RegisterSpace = RegisterSpace;
-	temp.ShaderRegister = ShaderRegister;
-	return temp; //RVO, no move needed (Probably)
+	D3D12_ROOT_DESCRIPTOR Temp = {};
+	Temp.RegisterSpace = RegisterSpace;
+	Temp.ShaderRegister = ShaderRegister;
+	return Temp;
 }
 
 D3D12_DESCRIPTOR_RANGE Helpers::CreateDescriptorRange(D3D12_DESCRIPTOR_RANGE_TYPE RangeType, UINT NumDescriptors, UINT BaseShaderRegister, UINT RegisterSpace, UINT OffsetInDescriptorsFromTableStart)
@@ -215,18 +204,18 @@ D3D12_DESCRIPTOR_RANGE Helpers::CreateDescriptorRange(D3D12_DESCRIPTOR_RANGE_TYP
 
 D3D12_ROOT_DESCRIPTOR_TABLE Helpers::CreateRootDescriptorTable(UINT NumDescriptorRanges, const D3D12_DESCRIPTOR_RANGE * DescriptorRange)
 {
-	D3D12_ROOT_DESCRIPTOR_TABLE temp	= {};
-	temp.NumDescriptorRanges			= NumDescriptorRanges;
-	temp.pDescriptorRanges				= DescriptorRange;
-	return temp; //RVO, no move needed (Probably)
+	D3D12_ROOT_DESCRIPTOR_TABLE Temp	= {};
+	Temp.NumDescriptorRanges			= NumDescriptorRanges;
+	Temp.pDescriptorRanges				= DescriptorRange;
+	return Temp;
 }
 
 std::vector<D3D12_ROOT_PARAMETER> Helpers::CreateRootParameters(std::initializer_list<RootParamHelper> Params)
 {
-	std::vector<D3D12_ROOT_PARAMETER> temp;
-	for (const Helpers::RootParamHelper& param : Params)
+	std::vector<D3D12_ROOT_PARAMETER> Temp;
+	for (const Helpers::RootParamHelper& Param : Params)
 	{
-		temp.emplace_back(param.CreateRootParameter());
+		Temp.emplace_back(Param.CreateRootParameter());
 	}
-	return temp; //initializer list<D3D12_ROOT_PARAMETER>
+	return Temp;
 }

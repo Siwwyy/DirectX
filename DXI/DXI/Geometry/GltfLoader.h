@@ -49,7 +49,7 @@ struct GltfScene
  * the parsing, this adds the three conversions between a glTF file and our vertex buffer:
  * the node tree is flattened so every primitive comes back in world space, the scene is
  * mirrored on Z from glTF's right handed space with the winding and bitangent sign corrected
- * to match, and any missing normals, tangents or uvs are generated from the triangles.
+ * to match, and any missing normals, tangents or UVs are generated from the triangles.
  *
  * Throws std::runtime_error when the file cannot be parsed, its buffers cannot be found or
  * it holds no triangles.

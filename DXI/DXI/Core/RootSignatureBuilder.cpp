@@ -1,6 +1,5 @@
 #include "RootSignatureBuilder.h"
 
-// Usings
 using Helpers::ThrowIfFailed;
 
 UINT RootSignatureBuilder::AddConstantBufferView(const UINT ShaderRegister, const D3D12_SHADER_VISIBILITY Visibility)

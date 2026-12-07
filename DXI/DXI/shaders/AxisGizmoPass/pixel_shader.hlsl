@@ -2,7 +2,6 @@
 
 #include "../Common.hlsl"
 
-// Nothing to shade, the vertex shader already decided the colour
 float4 main(AxisGizmoPSInput Input) : SV_TARGET
 {
     return Input.Color;

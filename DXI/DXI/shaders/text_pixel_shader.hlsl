@@ -1,14 +1,14 @@
-Texture2D t1 : register(t0);
-SamplerState s1 : register(s0);
+Texture2D T1 : register(t0);
+SamplerState S1 : register(s0);
 
 struct VS_OUTPUT
 {
-    float4 pos: SV_POSITION;
-    float4 color: COLOR;
-    float2 uv: uv;
+    float4 Pos: SV_POSITION;
+    float4 Color: COLOR;
+    float2 UV: UV;
 };
 
-float4 PSMain(VS_OUTPUT input) : SV_TARGET
+float4 PSMain(VS_OUTPUT Input) : SV_TARGET
 {
-    return float4(input.color.rgb, input.color.a * t1.Sample(s1, input.uv).a);
+    return float4(Input.Color.rgb, Input.Color.a * T1.Sample(S1, Input.UV).a);
 }

@@ -54,8 +54,6 @@ TangentFramePSInput main(TangentFrameVSInput Input)
     const uint TipIdx       = OverlayCornerEnd(CornerIdx);  // 0 on the vertex, 1 at the end of the vector
 
     // Not every line is wanted. Turned off in the panel, or a vertex outside the share picked.
-    // Every corner is sent to the same point outside the clip volume, which leaves degenerate
-    // triangles that are dropped before they are rasterized, so a skipped line costs no pixels.
     //
     // The pick is made for the vertex, never for a line: a picked vertex draws every vector
     // switched on, so its tangent, bitangent and normal always show up together. A mesh the CPU
@@ -106,8 +104,6 @@ TangentFramePSInput main(TangentFrameVSInput Input)
         return Output;
     }
 
-    // This corner of the quad, moved sideways by half the width. z and w are the end's own, so
-    // the depth along the line is the same as before and the bias against the surface holds.
     Output.Position = PlaceOverlayLineCorner(Line, CornerIdx, LineThickness, ViewportSize);
 
     const float Brightness  = lerp(ROOT_BRIGHTNESS, 1.0, float(TipIdx));

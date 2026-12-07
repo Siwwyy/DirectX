@@ -38,7 +38,6 @@ public:
 	 */
 	void ReportLiveObjects() const;
 
-	// Getters
 	_NODISCARD FORCEINLINE DXDevice* Get() const noexcept
 	{
 		return Device.Get();
@@ -75,7 +74,7 @@ private:
 	void SetBreakOnSeverity(const bool bEnabled) const;
 
 	ComPtr<DXFactory4>		Factory;		// DXGI factory the adapter and swap chain come from
-	ComPtr<DXDevice>		Device;			// the device itself
+	ComPtr<DXDevice>		Device;
 	ComPtr<DXCommandQueue>	CommandQueue;	// direct queue every pass is submitted to
 };
 

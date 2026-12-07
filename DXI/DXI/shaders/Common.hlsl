@@ -8,7 +8,6 @@
 // Also included from this file because everything downstream includes this one.
 #include "SharedTypes.h"
 
-// Vertex Shader input
 struct VSInput
 {
 #if defined(BASE_PASS) || defined(SHADOW_PASS)
@@ -39,7 +38,7 @@ struct VSInput
 struct PSInput
 {
 #ifdef BASE_PASS
-    // BasePass writes the surface into the G-buffer, so it needs the material uv
+    // BasePass writes the surface into the G-buffer, so it needs the material UV
     // and the world position on top of the normal. The tangent rides along so the
     // pixel shader can read a tangent space normal map.
     float4 Position                     : SV_POSITION;
@@ -81,7 +80,7 @@ struct PSInput
 #define DEBUG_WORLD_SCALE                   20.0
 #define DEBUG_MIP_RANGE                     8.0
 
-// A uv step per frame is small even when the camera whips around, so the velocity view
+// A UV step per frame is small even when the camera whips around, so the velocity view
 // needs considerably more amplification than the derivative views do
 #define DEBUG_VELOCITY_SCALE                20.0
 
