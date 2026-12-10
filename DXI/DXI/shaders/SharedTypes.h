@@ -144,10 +144,27 @@ struct GBufferOutput
 #define BASE_PASS_DEBUG_UV_DDX				2
 #define BASE_PASS_DEBUG_UV_DDY				3
 #define BASE_PASS_DEBUG_MIP_LEVEL			4
-#define BASE_PASS_DEBUG_WORLD_DERIVATIVES	5
-#define BASE_PASS_DEBUG_NORMAL_LENGTH		6
-#define BASE_PASS_DEBUG_VELOCITY			7
-#define BASE_PASS_DEBUG_COUNT				8
+#define BASE_PASS_DEBUG_MIP_COLORS			5
+#define BASE_PASS_DEBUG_WORLD_DERIVATIVES	6
+#define BASE_PASS_DEBUG_NORMAL_LENGTH		7
+#define BASE_PASS_DEBUG_VELOCITY			8
+#define BASE_PASS_DEBUG_COUNT				9
+
+// One colour per mip in the mip colour view, mip 0 first. The last one stands for its mip and
+// every smaller one. Written once so the panel's legend cannot drift from what the shader paints.
+// Plain float triples, which both languages accept as an array initializer.
+#define MIP_DEBUG_COLOR_COUNT				8
+#define MIP_DEBUG_COLORS \
+	{ \
+		{ 1.00f, 0.10f, 0.10f }, /* 0 | red */ \
+		{ 1.00f, 0.55f, 0.00f }, /* 1 | orange */ \
+		{ 1.00f, 0.95f, 0.10f }, /* 2 | yellow */ \
+		{ 0.15f, 0.85f, 0.15f }, /* 3 | green */ \
+		{ 0.10f, 0.85f, 0.95f }, /* 4 | cyan */ \
+		{ 0.15f, 0.30f, 1.00f }, /* 5 | blue */ \
+		{ 0.60f, 0.20f, 0.90f }, /* 6 | violet */ \
+		{ 1.00f, 1.00f, 1.00f }  /* 7 and smaller | white */ \
+	}
 
 
 // ---------------------------------------------------------------------------------------
@@ -285,11 +302,15 @@ CBUFFER_BEGIN(ShadowViewConstants, CB_PER_VIEW)
 CBUFFER_END
 #endif
 
-// b1 | Per view, base pass flavour. A single value, so it rides in the root signature.
+// b1 | Per view, base pass flavour. A few scalars, so it rides in the root signature.
 // Root constants, so no 16 byte rule: the size has to match the declared Num32BitValues.
 #if defined(__cplusplus) || defined(BASE_PASS)
-CBUFFER_BEGIN(BasePassDebugConstants, CB_PER_VIEW)
-	uint DebugMode;					// One of BASE_PASS_DEBUG_*
+CBUFFER_BEGIN(BasePassConstants, CB_PER_VIEW)
+	uint  DebugMode;				// One of BASE_PASS_DEBUG_*
+	float MipBias;					// Added to the LOD of every material texture, in mips. Positive is blurrier, negative sharper
+	uint  MinMipResolution;			// No mip is sampled whose shorter side is below this many texels. 0 is no limit
+	uint  PadBasePass0;				// The three scalars above and this one fill a row, so UVTiling starts the next one in HLSL and C++ alike
+	float2 UVTiling;				// The UV of the object being drawn is multiplied by this, set again for every draw. 1, 1 leaves it alone
 CBUFFER_END
 #endif
 

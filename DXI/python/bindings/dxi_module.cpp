@@ -198,6 +198,21 @@ namespace
 			if (OriginAxes)		{ Target.bShowOriginAxes	= *OriginAxes; }
 		}
 
+		_NODISCARD std::tuple<bool, float, float> GetUVTiling(const int Idx) const
+		{
+			const Primitive& Target = At(Idx);
+			return { Target.bUVTiling, Target.UVTiling.x, Target.UVTiling.y };
+		}
+
+		void SetUVTiling(const int Idx, const std::optional<bool> Enabled, const std::optional<float> U, const std::optional<float> V)
+		{
+			Primitive& Target = At(Idx);
+
+			if (Enabled)	{ Target.bUVTiling = *Enabled; }
+			if (U)			{ Target.UVTiling.x = std::clamp(*U, MIN_UV_TILING, MAX_UV_TILING); }
+			if (V)			{ Target.UVTiling.y = std::clamp(*V, MIN_UV_TILING, MAX_UV_TILING); }
+		}
+
 		_NODISCARD int GetSelected() const
 		{
 			return Get().GetSelectedPrimitiveIdx();
@@ -580,6 +595,11 @@ PYBIND11_MODULE(dxi, m)
 			"(tangent_frame, origin_axes) of an object")
 		.def("set_overlay_flags",	&PyRenderer::SetOverlayFlags, Py::arg("index"),
 			Py::arg("tangent_frame") = std::nullopt, Py::arg("origin_axes") = std::nullopt)
+		.def("get_uv_tiling",		&PyRenderer::GetUVTiling,	Py::arg("index"),
+			"(enabled, u, v) of an object: how many times its textures repeat over the surface while enabled")
+		.def("set_uv_tiling",		&PyRenderer::SetUVTiling,	Py::arg("index"),
+			Py::arg("enabled") = std::nullopt, Py::arg("u") = std::nullopt, Py::arg("v") = std::nullopt,
+			"Switches an object's UV tiling on or off and sets its tiles per axis, only the ones given. The tiles are kept while it is off.")
 		.def_property("selected",	&PyRenderer::GetSelected, &PyRenderer::SetSelected,
 			"Index of the selected object, -1 for none. A click in the view changes it too.")
 

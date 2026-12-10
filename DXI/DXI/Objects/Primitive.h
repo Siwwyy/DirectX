@@ -11,6 +11,10 @@
 // FWD
 class Material;
 
+// The UV tiling an object may be given, per axis. Zero or less would collapse or mirror the texture.
+constexpr float MIN_UV_TILING = 0.01f;
+constexpr float MAX_UV_TILING = 64.0f;
+
 class Primitive
 {
 	DISABLE_COPY(Primitive)
@@ -140,6 +144,19 @@ public:
 	// Same idea for the three arrows at the object's origin, a flag per object and the
 	// overlay's own settings for how they look
 	bool						bShowOriginAxes = false;
+
+	// UV tiling of this object alone. While on, the base pass multiplies the mesh's UV by
+	// UVTiling, so a texture repeats that many times over the surface instead of once. Off,
+	// the UV is left as the mesh made it. The tiles are kept while it is off, so switching it
+	// back on returns to what was set.
+	bool						bUVTiling = false;
+	DirectX::XMFLOAT2			UVTiling = { 4.0f, 4.0f };
+
+	// What the base pass multiplies the UV by, which is 1 on both axes when tiling is off
+	_NODISCARD DirectX::XMFLOAT2 GetEffectiveUVTiling() const noexcept
+	{
+		return bUVTiling ? UVTiling : DirectX::XMFLOAT2(1.0f, 1.0f);
+	}
 
 private:
 

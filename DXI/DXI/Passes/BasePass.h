@@ -19,11 +19,33 @@ enum class BasePassDebugMode : UINT
 	UVDerivativeDdx		= BASE_PASS_DEBUG_UV_DDX,				// Raw signed ddx(UV), u in red and v in green
 	UVDerivativeDdy		= BASE_PASS_DEBUG_UV_DDY,				// Raw signed ddy(UV), u in red and v in green
 	MipLevel			= BASE_PASS_DEBUG_MIP_LEVEL,			// Texel density, the mip the hardware would pick from it
+	MipColors			= BASE_PASS_DEBUG_MIP_COLORS,			// The mip the sampler picks from the albedo, one colour per mip
 	WorldDerivatives	= BASE_PASS_DEBUG_WORLD_DERIVATIVES,	// How fast the world position moves per pixel
 	NormalLength		= BASE_PASS_DEBUG_NORMAL_LENGTH,		// How far the interpolated normal drifts off unit length
 	Velocity			= BASE_PASS_DEBUG_VELOCITY,				// The velocity target, amplified enough to be visible
 
 	Count				= BASE_PASS_DEBUG_COUNT
+};
+
+// Root constants, like the other passes: a debug mode, a bias, a limit and the UV tiling of the
+// draw, 6 of the 64 DWORDs a root signature gets.
+constexpr UINT BasePassConstantCount = sizeof(BasePassConstants) / sizeof(UINT32);
+
+// Where the UV tiling sits among them, in DWORDs. It is the one value that changes per draw, so
+// it is written alone, with the object's CBV, instead of resending the whole struct.
+constexpr UINT BasePassUVTilingOffset = static_cast<UINT>(offsetof(BasePassConstants, UVTiling) / sizeof(UINT32));
+constexpr UINT BasePassUVTilingCount = 2;
+
+// Which mip every material texture is sampled from, picked in the panel. The shader adds the
+// bias to the LOD the hardware would choose and then keeps it inside the limit, so the limit
+// always wins over the bias. Both apply to all six material slots, each judged by its own size.
+struct MipSettings
+{
+	float Bias			= 0.0f;	// Mips added to the LOD, 0 leaves the hardware choice alone
+	UINT  MinResolution	= 0;	// Smallest texels on the shorter side a mip may have, 0 for no limit
+
+	static constexpr float	MIN_BIAS	= -4.0f;
+	static constexpr float	MAX_BIAS	= 4.0f;
 };
 
 class BasePass : public PassBase
@@ -61,7 +83,7 @@ public:
 	// disagree with the order the root signature was actually assembled in.
 	UINT PrimitiveCBVIdx	= 0;	// b0 | Per object
 	UINT MaterialTableIdx	= 0;	// Descriptor table covering every material slot
-	UINT DebugModeIdx		= 0;	// b1 | One BasePassDebugMode, set as a root constant
+	UINT ViewIdx			= 0;	// b1 | BasePassConstants, set as root constants
 
 private:
 

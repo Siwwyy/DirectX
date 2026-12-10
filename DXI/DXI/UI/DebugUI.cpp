@@ -192,6 +192,14 @@ void DebugUI::DrawPrimitiveProperties(Primitive& Primitive,
 
 	ImGui::Text("Two sided  %s", Primitive.GetMaterial() && Primitive.GetMaterial()->IsTwoSided() ? "yes" : "no");
 
+	// Repeats the object's textures over its surface. Only this object is affected, the tiles stay
+	// editable but greyed while it is off, and are kept for the next time it is switched on.
+	ImGui::SeparatorText("UV");
+	ImGui::Checkbox("UV tiling", &Primitive.bUVTiling);
+	ImGui::BeginDisabled(!Primitive.bUVTiling);
+	ImGui::DragFloat2("Tiles (U, V)", &Primitive.UVTiling.x, 0.05f, MIN_UV_TILING, MAX_UV_TILING, "%.2f");
+	ImGui::EndDisabled();
+
 	// Same flags as the ticks in the list. Each only does something while its overlay is
 	// switched on, in the Tangent Frame and Origin Axes sections.
 	ImGui::SeparatorText("Debug");
@@ -599,6 +607,7 @@ void DebugUI::Draw(Camera& Camera,
 			"ddx(UV) raw, signed",
 			"ddy(UV) raw, signed",
 			"Mip level (texel density)",
+			"Mip chosen (albedo, colour per mip)",
 			"World derivatives (fwidth of position)",
 			"Normal length error (|length - 1|)",
 			"Velocity (UV motion since last frame)"
@@ -625,6 +634,30 @@ void DebugUI::Draw(Camera& Camera,
 		case BasePassDebugMode::MipLevel:
 			ImGui::TextWrapped("Black is mip 0, brighter is a smaller mip. Blue means magnified past mip 0, where the texture is stretched.");
 			break;
+		case BasePassDebugMode::MipColors:
+		{
+			ImGui::TextWrapped("The mip of the albedo texture the sampler picks, one colour per mip. Each mesh is judged against its own texture, so a smaller texture reaches the later colours sooner.");
+
+			// The legend is the shader's own palette, mip 0 first. The last entry covers every smaller mip.
+			static const float MipColors[MIP_DEBUG_COLOR_COUNT][3] = MIP_DEBUG_COLORS;
+			for (int MipIdx = 0; MipIdx < MIP_DEBUG_COLOR_COUNT; ++MipIdx)
+			{
+				const char* const Suffix = (MipIdx == MIP_DEBUG_COLOR_COUNT - 1) ? "+" : "";
+				char Label[16];
+				snprintf(Label, sizeof(Label), "##MipSwatch%d", MipIdx);
+
+				ImGui::ColorButton(Label, ImVec4(MipColors[MipIdx][0], MipColors[MipIdx][1], MipColors[MipIdx][2], 1.0f),
+									ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoDragDrop, ImVec2(16.0f, 16.0f));
+				ImGui::SameLine(0.0f, 3.0f);
+				ImGui::Text("%d%s", MipIdx, Suffix);
+
+				if (MipIdx + 1 < MIP_DEBUG_COLOR_COUNT)
+				{
+					ImGui::SameLine(0.0f, 10.0f);
+				}
+			}
+			break;
+		}
 		case BasePassDebugMode::WorldDerivatives:
 			ImGui::TextWrapped("World units covered by one pixel. Surfaces seen edge on change fastest and light up.");
 			break;
@@ -638,6 +671,58 @@ void DebugUI::Draw(Camera& Camera,
 			ImGui::TextDisabled("Materials rendered normally");
 			break;
 		}
+	}
+
+	// Which mip every material texture is sampled from. Unlike the views above this changes the
+	// normal image too, the "Mip chosen" view only lets the result be seen.
+	if (ImGui::CollapsingHeader("Texture Mips", ImGuiTreeNodeFlags_DefaultOpen))
+	{
+		ImGui::SliderFloat("Mip bias", &Mip.Bias, MipSettings::MIN_BIAS, MipSettings::MAX_BIAS, "%.2f mips");
+
+		// Powers of two, since mips are. 0 is no limit.
+		static const UINT Limits[] = { 0, 8, 16, 32, 64, 128, 256, 512, 1024 };
+
+		const auto FormatLimit = [](char* const Buffer, const SIZE_T BufferSize, const UINT Limit)
+		{
+			if (Limit == 0)
+			{
+				snprintf(Buffer, BufferSize, "Off");
+			}
+			else
+			{
+				snprintf(Buffer, BufferSize, "%u x %u", Limit, Limit);
+			}
+		};
+
+		char Preview[32];
+		FormatLimit(Preview, sizeof(Preview), Mip.MinResolution);
+
+		if (ImGui::BeginCombo("Min resolution", Preview))
+		{
+			for (const UINT Limit : Limits)
+			{
+				char Label[32];
+				FormatLimit(Label, sizeof(Label), Limit);
+
+				const bool bSelected = (Mip.MinResolution == Limit);
+				if (ImGui::Selectable(Label, bSelected))
+				{
+					Mip.MinResolution = Limit;
+				}
+				if (bSelected)
+				{
+					ImGui::SetItemDefaultFocus();
+				}
+			}
+			ImGui::EndCombo();
+		}
+
+		if (ImGui::Button("Reset mips"))
+		{
+			Mip = MipSettings();
+		}
+
+		ImGui::TextWrapped("Applies to every material texture, each judged by its own size. The bias moves the mip the hardware picked, positive is blurrier. The minimum keeps a texture from dropping under that many texels on its shorter side, and wins over the bias. Pick \"Mip chosen\" above to see the result.");
 	}
 
 	// The surface basis of every vertex as lines. Unlike the views above this does not touch

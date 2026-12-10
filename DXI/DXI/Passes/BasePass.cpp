@@ -49,9 +49,9 @@ HRESULT BasePass::Init(DXDevice * Device, DXGraphicsCommandList * CommandList) n
 		// One range covering every texture slot of a material, so binding a material is a single call
 		MaterialTableIdx	= Builder.AddDescriptorTable(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, MaterialTextureSlotCount, ShaderRegister::TableBase, D3D12_SHADER_VISIBILITY_PIXEL);
 
-		// Debug mode | A single value, so it rides in the root signature itself rather
-		// than in a constant buffer of its own
-		DebugModeIdx		= Builder.AddRootConstants(ShaderRegister::PerView, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+		// Debug mode and mip settings | A few values, so they ride in the root signature itself
+		// rather than in a constant buffer of their own
+		ViewIdx				= Builder.AddRootConstants(ShaderRegister::PerView, BasePassConstantCount, D3D12_SHADER_VISIBILITY_PIXEL);
 
 		// Linear on all three axes, including mip. Material textures carry a full mip
 		// chain now, and point filtering between mips would make them pop as they change.

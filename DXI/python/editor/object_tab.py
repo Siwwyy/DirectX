@@ -20,14 +20,14 @@ import time
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFontMetrics, QPainter, QPixmap
 from PySide6.QtWidgets import (
-    QComboBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSplitter, QToolButton,
-    QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSplitter,
+    QToolButton, QVBoxLayout, QWidget,
 )
 
 import images
 from mesh_preview import MODES, MeshData, MeshPreview
 from theme import BORDER, FIELD, TEXT_DIM
-from widgets import Section, make_spin, make_vec3_row, set_quietly
+from widgets import Section, is_editing, make_spin, make_vec3_row, set_quietly
 
 # The engine's six material slots, in its order, and the file each is read from: the name of the material and this
 SLOTS = (
@@ -43,6 +43,7 @@ DEFAULT_MATERIAL = "Default Material"
 TILE_SIDE = 100
 COLUMNS = 3
 ASSIGN_WAIT_S = 1.5  # how long the engine gets to take up a material before the picker goes back to what it wears
+UV_TILING_RANGE = (0.01, 64.0)  # the same limits the engine clamps to
 
 
 def material_files(row):
@@ -246,6 +247,29 @@ class ObjectEditor(QWidget):
         material.add_row("Material", self._picker)
         material.add_row(self._grid_host)
 
+        # UV tiling is the object's own, like the material: it is written to the engine at once and read back
+        self._uv_enabled = QCheckBox("Enable UV tiling")
+        self._uv_enabled.setToolTip("Repeat this object's textures over its surface. Other objects are not affected.")
+        self._uv_enabled.toggled.connect(self._on_uv_tiling_edited)
+        self._uv_tiles = [make_spin(*UV_TILING_RANGE, 0.05, 2) for _ in range(2)]
+        for box in self._uv_tiles:
+            box.valueChanged.connect(self._on_uv_tiling_edited)
+
+        tiles = QWidget()
+        tiles_row = QHBoxLayout(tiles)
+        tiles_row.setContentsMargins(0, 0, 0, 0)
+        tiles_row.setSpacing(3)
+        for tag, box in zip("UV", self._uv_tiles):
+            label = QLabel(tag)
+            label.setFixedWidth(16)
+            label.setAlignment(Qt.AlignCenter)
+            tiles_row.addWidget(label)
+            tiles_row.addWidget(box, 1)
+
+        uv_tiling = Section("UV Tiling")
+        uv_tiling.add_row(self._uv_enabled)
+        uv_tiling.add_row("Tiles", tiles)
+
         mesh = Section("Mesh", expanded=False)
         mesh.add_row("Vertices", QLabel(f"{len(self._mesh.positions):,}"))
         mesh.add_row("Triangles", QLabel(f"{len(self._mesh.triangles):,}"))
@@ -262,6 +286,7 @@ class ObjectEditor(QWidget):
         stack.addWidget(title)
         stack.addWidget(transform)
         stack.addWidget(material)
+        stack.addWidget(uv_tiling)
         stack.addWidget(mesh)
         stack.addStretch(1)
 
@@ -291,8 +316,24 @@ class ObjectEditor(QWidget):
         if renderer is None or not renderer.alive or self.index >= renderer.object_count:
             return
 
-        # Only the material is read back. The pose is this tab's own, nothing in the scene moves it.
+        # The material and the UV tiling are read back. The pose is this tab's own, nothing in the scene moves it.
         self._sync_material()
+        self._sync_uv_tiling()
+
+    # UV tiling
+
+    def _sync_uv_tiling(self):
+        enabled, u, v = self._renderer.get_uv_tiling(self.index)
+        set_quietly(self._uv_enabled, self._uv_enabled.setChecked, enabled)
+        for box, value in zip(self._uv_tiles, (u, v)):
+            # A box being typed in is left alone, a refresh would cut the number short
+            if not is_editing(box):
+                set_quietly(box, box.setValue, value)
+
+    def _on_uv_tiling_edited(self, *_):
+        if self._renderer is not None and self._renderer.alive:
+            u, v = (box.value() for box in self._uv_tiles)
+            self._renderer.set_uv_tiling(self.index, enabled=self._uv_enabled.isChecked(), u=u, v=v)
 
     # The preview's pose
 

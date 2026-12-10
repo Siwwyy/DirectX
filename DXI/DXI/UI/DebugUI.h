@@ -127,6 +127,18 @@ public:
 		return BasePassDebug;
 	}
 
+	// Which mips the material textures are sampled from, picked in the panel. Not const for a
+	// host that edits it with widgets of its own.
+	_NODISCARD FORCEINLINE const MipSettings& GetMipSettings() const noexcept
+	{
+		return Mip;
+	}
+
+	_NODISCARD FORCEINLINE MipSettings& GetMipSettings() noexcept
+	{
+		return Mip;
+	}
+
 	// What the tangent frame overlay should draw, picked in the panel
 	_NODISCARD FORCEINLINE const TangentFrameSettings& GetTangentFrameSettings() const noexcept
 	{
@@ -222,6 +234,9 @@ private:
 
 	// Surface debug view, off means normal rendering
 	BasePassDebugMode			BasePassDebug = BasePassDebugMode::Off;
+
+	// Bias and floor for the mip every material texture is sampled from
+	MipSettings					Mip;
 
 	// Tangent, bitangent and normal drawn as lines over the shaded frame
 	TangentFrameSettings		TangentFrame;

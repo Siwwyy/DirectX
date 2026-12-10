@@ -14,8 +14,59 @@ Texture2D MaterialAO        : register(t5);
 
 SamplerState MaterialSampler : register(s0);
 
-// DebugMode comes from BasePassDebugConstants in SharedTypes.h, a root constant so
-// switching views costs nothing per frame
+// DebugMode, MipBias and MinMipResolution come from BasePassConstants in SharedTypes.h, root
+// constants so changing them costs nothing per frame
+
+// The mip colour view paints with these, mip 0 first. The panel draws its legend from the same list.
+static const float3 MipDebugColors[MIP_DEBUG_COLOR_COUNT] = MIP_DEBUG_COLORS;
+
+/**
+ * The LOD a material texture is sampled at: what the hardware would choose, moved by the bias,
+ * then held between mip 0 and the smallest mip allowed. Every texture is judged by its own
+ * size, so a 2048 map and a 64 map reach their limit at different distances.
+ *
+ * The limit is a whole mip rather than a LOD: the biggest mip index whose shorter side still
+ * has MinMipResolution texels, so a trilinear blend never reaches below it. It is the shorter
+ * side, so a 1024x256 map with a limit of 64 stops at 256x64 and never gets a height under 64.
+ * A texture already smaller than the limit stays on mip 0, there is nothing bigger to fall back to.
+ * It is applied after the bias, which is why the limit wins when both are set.
+ */
+float GetMaterialLod(Texture2D MaterialTexture, float2 UV)
+{
+    uint Width, Height, MipCount;
+    MaterialTexture.GetDimensions(0, Width, Height, MipCount);
+
+    // A slot with no map holds a null descriptor, which reports no mips at all
+    float LastMip = (float)(MipCount > 0 ? MipCount - 1 : 0);
+
+    if (MinMipResolution > 0)
+    {
+        uint ShorterSide = min(Width, Height);
+
+        // floor(log2(ShorterSide / MinMipResolution)) in integers, since a float log2 can land
+        // just under a whole number on an exact power of two and drop a mip too many
+        uint LimitMip = ShorterSide >= MinMipResolution ? (uint)firstbithigh(ShorterSide / MinMipResolution) : 0;
+        LastMip = min(LastMip, (float)LimitMip);
+    }
+
+    float Lod = MaterialTexture.CalculateLevelOfDetailUnclamped(MaterialSampler, UV) + MipBias;
+    return clamp(Lod, 0.0, LastMip);
+}
+
+/**
+ * Samples a material texture with the panel's mip settings. With no bias and no limit it is a
+ * plain Sample, the exact path the hardware takes on its own, so the default image is untouched.
+ * The branch is on a root constant, so every pixel of the draw takes the same side.
+ */
+float4 SampleMaterial(Texture2D MaterialTexture, float2 UV)
+{
+    if (MipBias == 0.0 && MinMipResolution == 0)
+    {
+        return MaterialTexture.Sample(MaterialSampler, UV);
+    }
+
+    return MaterialTexture.SampleLevel(MaterialSampler, UV, GetMaterialLod(MaterialTexture, UV));
+}
 
 /**
  * The debug views, selected by the DebugMode root constant. Most are derivatives, which work
@@ -85,6 +136,22 @@ bool GetDerivativeDebugColor(float2 UV, float3 WorldPosition, float3 Normal, flo
         return true;
     }
 
+    case BASE_PASS_DEBUG_MIP_COLORS:
+    {
+        // Which mip of the albedo this pixel samples, as a colour per mip. Unlike the view above
+        // this takes the very LOD the albedo is sampled at, so the clamp to the mips the texture
+        // really has, the panel's bias and its resolution limit are already in the answer. It
+        // reads the diffuse bound for this draw, so every mesh is judged against its own texture size.
+        float Lod = GetMaterialLod(MaterialDiffuse, UV);
+
+        // Trilinear blends the two mips around the LOD, so the nearer one is the one that
+        // dominates the pixel. Past the last colour the palette ends and stays on it.
+        uint ChosenMip = min((uint)(Lod + 0.5), (uint)(MIP_DEBUG_COLOR_COUNT - 1));
+
+        DebugColor = MipDebugColors[ChosenMip];
+        return true;
+    }
+
     case BASE_PASS_DEBUG_WORLD_DERIVATIVES:
     {
         // fwidth is abs(ddx) + abs(ddy), so this is how many world units one pixel covers.
@@ -130,6 +197,11 @@ GBufferOutput main(PSInput Input, bool bIsFrontFace : SV_IsFrontFace)
 {
     GBufferOutput Output;
 
+    // The object's UV tiling. Every texture read below, and the derivative views, use this UV
+    // so they agree on what the surface shows. The tangent frame is untouched: scaling the UV
+    // of a mesh changes how often a map repeats, not which way its axes point.
+    const float2 TiledUV = Input.UV * UVTiling;
+
     // A two sided surface keeps its back faces, and those point away from the viewer,
     // so their normal has to be flipped or the underside comes out unlit
     float3 Normal           = normalize(Input.Normal);
@@ -157,7 +229,7 @@ GBufferOutput main(PSInput Input, bool bIsFrontFace : SV_IsFrontFace)
         float3 Bitangent    = normalize(VertexBitangent - Normal * dot(Normal, VertexBitangent));
 
         // Unpack from the 0 to 1 the texture holds back to a signed direction
-        float3 TangentNormal = MaterialNormal.Sample(MaterialSampler, Input.UV).xyz * 2.0 - 1.0;
+        float3 TangentNormal = SampleMaterial(MaterialNormal, TiledUV).xyz * 2.0 - 1.0;
 
         // A slot with no map reads as zero, which unpacks to (-1,-1,-1) and is not a
         // direction at all. The default material fills it with a flat normal, but a
@@ -176,9 +248,9 @@ GBufferOutput main(PSInput Input, bool bIsFrontFace : SV_IsFrontFace)
 
     // What the reflections are driven by. An empty material slot keeps a null descriptor
     // and reads back as zero, which is the right answer for metalness on a dielectric.
-    float Metalness         = MaterialMetalness.Sample(MaterialSampler, Input.UV).r;
-    float Roughness         = MaterialRoughness.Sample(MaterialSampler, Input.UV).r;
-    float AmbientOcclusion = MaterialAO.Sample(MaterialSampler, Input.UV).r;
+    float Metalness         = SampleMaterial(MaterialMetalness, TiledUV).r;
+    float Roughness         = SampleMaterial(MaterialRoughness, TiledUV).r;
+    float AmbientOcclusion = SampleMaterial(MaterialAO, TiledUV).r;
 
     Output.MaterialParams   = float4(Metalness, Roughness, AmbientOcclusion, 1.0);
 
@@ -204,13 +276,13 @@ GBufferOutput main(PSInput Input, bool bIsFrontFace : SV_IsFrontFace)
     // A debug view replaces the surface colour and asks LightPass to leave it alone,
     // otherwise the lighting would modulate the very numbers being inspected
     float3 DebugColor;
-    if (GetDerivativeDebugColor(Input.UV, Input.WorldPosition.xyz, Normal, Input.Normal, Output.Velocity, DebugColor))
+    if (GetDerivativeDebugColor(TiledUV, Input.WorldPosition.xyz, Normal, Input.Normal, Output.Velocity, DebugColor))
     {
         Output.Albedo = float4(DebugColor, SURFACE_UNLIT);
     }
     else
     {
-        Output.Albedo = float4(MaterialDiffuse.Sample(MaterialSampler, Input.UV).xyz, SURFACE_LIT);
+        Output.Albedo = float4(SampleMaterial(MaterialDiffuse, TiledUV).xyz, SURFACE_LIT);
     }
 
     return Output;

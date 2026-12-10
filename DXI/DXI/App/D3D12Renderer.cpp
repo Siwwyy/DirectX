@@ -767,8 +767,14 @@ void D3D12Renderer::RenderBasePass()
 		// Root signature first, every root parameter below is set against it
 		CommandList->SetGraphicsRootSignature(SceneBasePass.GetRootSignature());
 
-		// 1. Update CBV | which debug view the panel asked for, the same for every primitive
-		CommandList->SetGraphicsRoot32BitConstant(SceneBasePass.DebugModeIdx, static_cast<UINT>(SceneDebugUI.GetBasePassDebugMode()), 0);
+		// 1. Update CBV | which debug view and which mips the panel asked for, the same for every primitive
+		const auto& MipConfig = SceneDebugUI.GetMipSettings();
+
+		BasePassConstants ViewConstants = {};
+		ViewConstants.DebugMode			= static_cast<UINT>(SceneDebugUI.GetBasePassDebugMode());
+		ViewConstants.MipBias			= MipConfig.Bias;
+		ViewConstants.MinMipResolution	= MipConfig.MinResolution;
+		CommandList->SetGraphicsRoot32BitConstants(SceneBasePass.ViewIdx, BasePassConstantCount, &ViewConstants, 0);
 
 		// 2. Update SRV and other buffers | the G-buffer and depth become targets, the G-buffer is cleared,
 		// and the material heap goes in
@@ -793,8 +799,12 @@ void D3D12Renderer::RenderBasePass()
 			const auto * const PrimitiveMaterial = Primitive.GetMaterial();
 			DXASSERT(PrimitiveMaterial, "No material and no default registered, call Primitive::SetDefaultMaterial first");
 
-			// 1. Update CBV | this object's matrices
+			// 1. Update CBV | this object's matrices, and how many times its UV repeats. The tiling is
+			// written for every draw, an object with it off sends 1, 1, so no draw inherits the last one's
 			CommandList->SetGraphicsRootConstantBufferView(SceneBasePass.PrimitiveCBVIdx, GetPrimitiveCbvAddress(PrimitiveIdx));
+
+			const XMFLOAT2 UVTiling = Primitive.GetEffectiveUVTiling();
+			CommandList->SetGraphicsRoot32BitConstants(SceneBasePass.ViewIdx, BasePassUVTilingCount, &UVTiling, BasePassUVTilingOffset);
 
 			// 2. Update SRV | the pipeline for the material's culling, then the material's textures
 			auto * const Pipeline = SceneBasePass.GetPipelineStateFor(PrimitiveMaterial->IsTwoSided());
